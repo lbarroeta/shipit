@@ -376,3 +376,17 @@ rows in `stack.md` carry the installed version from the lockfile, which is what
     `"shared"`. SQLite or no database → `null`. Nothing is edited here: `run`
     suffixes the names in each worktree's own copy and marks it `skip-worktree`,
     so the change never reaches a commit.
+
+## 13 — App server for QA
+
+`qa.serve` is the command that serves the app in the foreground on a port given
+by `{port}`; `qa.url` is `http://localhost:{port}`. Only from evidence, first match:
+
+- Rails (`config/application.rb`, `rails` in `Gemfile.lock`) → `bin/rails server -p {port}`.
+- Django (`manage.py`) → `python manage.py runserver {port}`, through the repo's
+  runner when recipe 2 found one (`uv run`, `poetry run`).
+- `package.json` with `next` → `npx next dev -p {port}`; with `vite` →
+  `npx vite --port {port} --strictPort`; through the package manager from recipe 2.
+- Anything else, a command that daemonizes, or one that needs services the
+  checkout does not start (a separate API, Docker) → `null` for both, and
+  `qa.serve` goes in `unknown[]`. Never verify it by starting it at init.

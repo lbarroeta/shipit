@@ -47,7 +47,7 @@ Only the owning coordinator can checkpoint or pause.
 detached worktree, or `false` when that path already is one of this repository's
 worktrees. A path that exists as anything else blocks.
 
-Stages: `preparing → sync_before → plan → implement → review → sync_after → qa_check → handoff → qa → done`. `pause` preserves
+Stages: `preparing → sync_before → plan → implement → review → qa_check → sync_after → handoff → qa → done`. `pause` preserves
 stage and releases locks. A later `begin` reacquires them. Resume requires the same
 checkout and unchanged source/artifact hashes; it restores the saved branch only
 from a clean tree and never resets to main. Display saved QA/done results through
@@ -113,8 +113,9 @@ for each conflict plus the report's Files Changed — never upstream's own chang
 which main already reviewed.
 After a `qa_check` repair, the builder gets the saved QA report's failed criteria
 (expected, actual, video path) as its feedback; the criteria stay the ticket's.
-Automatic QA: execute `shipit:qa` per its *Inside run* section against the final
-delivery report and the supplied base URL; headless, read-only, never asks, posts
+Automatic QA: execute `shipit:qa` per its *Inside run* section against the builder
+report's QA steps and the supplied base URL — the app the coordinator serves from
+this checkout with `scripts/serve.py` when `qa.serve` is set, stopped once QA returns; headless, read-only, never asks, posts
 nothing, and adds `attempt` (the attempt folder, or null when skipped) to its
 result. After `handoff`, the same agent in publish mode gets that folder and the PR
 URL, posts the evidence with `skills/qa/scripts/post_evidence.py`, and returns
@@ -236,8 +237,8 @@ the old implementation evidence, retains plan/pre-sync, and returns to implement
 A review requesting changes, or automatic QA with a failed criterion, uses the same
 `repair` from the `review` or `qa_check` stage. The helper allows one repair per
 stage per implementation cycle; a second needs `--user-decision 'User's words'`
-after the user decided. Every repair goes through review, final sync and automatic
-QA again before delivery.
+after the user decided. Every repair goes through review, automatic QA and final
+sync again before delivery.
 The builder receives sync-owned doc/config changes and must revalidate before a
 new sync_after checkpoint. `replan` instead reruns sync_before and planning.
 

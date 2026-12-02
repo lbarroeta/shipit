@@ -66,6 +66,8 @@ For config values, apply these policies even when a file looks wholly generated:
   an explicit decision or mutate a shared target to make detection pass.
 - `worktree.setup` null → derive it with init's detection recipe 12; an explicit
   value is kept.
+- `qa` absent → derive `serve` and `url` with init's detection recipe 13; an
+  explicit value, `null` included, is kept.
 - `worktree.credentials` / `worktree.database` absent → ask recipe 12's Rails
   questions once; a recorded answer, `null` included, is kept and never re-asked.
   Never edit `config/database.yml` for it: `run` localizes each worktree's copy.

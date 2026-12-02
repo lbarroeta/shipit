@@ -77,6 +77,8 @@ class RunStateTests(unittest.TestCase):
     def synced(self, state):
         if state["stage"] == "review":
             state = self.reviewed(state)
+        if state["stage"] == "qa_check":
+            state = self.qa_checked(state)
         files = sorted(filter(None, (self.git(self.repo, "diff", "--name-only", "--no-renames", "HEAD")
                        + "\n" + self.git(self.repo, "ls-files", "--others", "--exclude-standard")).splitlines()))
         result = self.result(state, state["stage"], files=files, context_status="current",
@@ -111,7 +113,7 @@ class RunStateTests(unittest.TestCase):
         self.git(self.repo, "diff", "--check")
         result = self.result(state, "implement", files=["product.txt"],
                              validation=[{"command": "git diff --check", "exit_code": 0}])
-        return self.qa_checked(self.synced(self.checkpoint(state, "implement", result)))
+        return self.synced(self.checkpoint(state, "implement", result))
 
     def qa_checked(self, state):
         return self.checkpoint(state, "qa_check", self.result(state, "qa_check"))
@@ -488,7 +490,7 @@ class RunStateTests(unittest.TestCase):
                              validation=[{"command": "git diff --check", "exit_code": 0}])
         self.assertIn("Unresolved merge conflict", self.checkpoint(state, "implement", result, success=False)["reason"])
         (self.repo / "product.txt").write_text("updated and main changed too\n")
-        state = self.qa_checked(self.synced(self.checkpoint(state, "implement", result)))
+        state = self.synced(self.checkpoint(state, "implement", result))
         self.owned(state, "verify")
         self.git(self.repo, "add", "--", *files)
         self.git(self.repo, "commit", "-m", "Merge main into the task branch")
@@ -868,7 +870,7 @@ class RunStateTests(unittest.TestCase):
         (self.repo / "product.txt").write_text("updated\n")
         result = self.result(state, "implement", files=["product.txt"],
                              validation=[{"command": "git diff --check", "exit_code": 0}])
-        state = self.reviewed(self.checkpoint(state, "implement", result))
+        state = self.qa_checked(self.reviewed(self.checkpoint(state, "implement", result)))
         result = self.result(state, "sync_after", files=["product.txt"], context_status="current",
                              requires_revalidation=False,
                              validation=[{"command": "git diff --check", "exit_code": 0}])
@@ -887,7 +889,7 @@ class RunStateTests(unittest.TestCase):
         report.write_text(f"# Report\n{self.PR_BODY}")
         self.assertIn("Closes fixture/repo#42", self.checkpoint(state, "sync_after", result, success=False)["reason"])
         report.write_text("# Report\n\n## PR Preparation\n\nFixes fixture/repo#42\n\n## Validation\n\nok\n")
-        self.assertEqual(self.checkpoint(state, "sync_after", result)["stage"], "qa_check")
+        self.assertEqual(self.checkpoint(state, "sync_after", result)["stage"], "handoff")
 
     def test_pr_body_check_blocks_a_malformed_github_issue_key(self):
         spec = importlib.util.spec_from_file_location("run_state", HELPER)
@@ -904,7 +906,7 @@ class RunStateTests(unittest.TestCase):
         (self.repo / "product.txt").write_text("updated\n")
         result = self.result(state, "implement", files=["product.txt"],
                              validation=[{"command": "git diff --check", "exit_code": 0}])
-        state = self.reviewed(self.checkpoint(state, "implement", result))
+        state = self.qa_checked(self.reviewed(self.checkpoint(state, "implement", result)))
         self.assertNotIn("qa_guide", state)
         result = self.result(state, "sync_after", files=["product.txt"], context_status="current",
                              requires_revalidation=False,
@@ -918,7 +920,7 @@ class RunStateTests(unittest.TestCase):
             report.write_text(f"# Report\n\n{qa}\n\n## Plan\n\nplan.md\n{self.PR_BODY}{qa_body}")
             self.assertIn("- [ ] Open the page", self.checkpoint(state, "sync_after", result, success=False)["reason"])
         report.write_text(f"# Report\n\n{qa}\n\n## Plan\n\nplan.md\n{self.PR_BODY}\n## Merge danger\n\n**Door:** two-way\n\n## QA steps\n\n{steps}\n")
-        state = self.qa_checked(self.checkpoint(state, "sync_after", result))
+        state = self.checkpoint(state, "sync_after", result)
         self.git(self.repo, "add", "product.txt")
         self.git(self.repo, "commit", "-m", "Delivered fixture change")
         state = self.checkpoint(state, "handoff", self.result(state, "handoff", delivery_status="completed"))
@@ -941,14 +943,14 @@ class RunStateTests(unittest.TestCase):
                              validation=[{"command": "git diff --check", "exit_code": 0}])
         state = self.checkpoint(state, "implement", result)
         self.assertEqual(state["stage"], "review")
-        state = self.reviewed(state)
+        state = self.qa_checked(self.reviewed(state))
         builder = Path(state["artifacts"]["implement"]["path"]).read_bytes()
         self.owned(state, "verify")
         result = self.result(state, "handoff", delivery_status="completed")
         self.assertIn("Expected stage", self.checkpoint(state, "handoff", result, success=False)["reason"])
         (self.repo / ".shipit/stack.md").write_text("Final context\n")
         state = self.synced(state)
-        self.assertEqual(state["stage"], "qa_check")
+        self.assertEqual(state["stage"], "handoff")
         self.assertEqual(builder, Path(state["artifacts"]["implement"]["path"]).read_bytes())
         self.assertIn(".shipit/stack.md", state["delivery_files"])
         self.owned(state, "verify")
@@ -979,7 +981,7 @@ class RunStateTests(unittest.TestCase):
         (self.repo / "product.txt").write_text("updated\n")
         result = self.result(state, "implement", files=["product.txt"],
                              validation=[{"command": "check", "exit_code": 0}])
-        state = self.reviewed(self.checkpoint(state, "implement", result))
+        state = self.qa_checked(self.reviewed(self.checkpoint(state, "implement", result)))
         failed = self.result(state, "sync_after", status="blocked", files=["product.txt"],
                              blockers=["New required check failed"])
         state = self.owned(state, "repair", "--reason", "New check", "--result-file", str(failed))
@@ -1029,7 +1031,7 @@ class RunStateTests(unittest.TestCase):
         self.assertIn("Validated file changed", self.checkpoint(state, "review", result, success=False)["reason"])
 
     def test_failed_automatic_qa_returns_to_builder_once_then_needs_the_user(self):
-        state = self.synced(self.reviewed(self.built()))
+        state = self.reviewed(self.built())
         self.assertEqual(state["stage"], "qa_check")
         result = self.result(state, "handoff", delivery_status="completed")
         self.assertIn("Expected stage qa_check", self.checkpoint(state, "handoff", result, success=False)["reason"])
@@ -1043,17 +1045,17 @@ class RunStateTests(unittest.TestCase):
         (self.repo / "product.txt").write_text("fixed\n")
         result = self.result(state, "implement", files=["product.txt"],
                              validation=[{"command": "check", "exit_code": 0}])
-        state = self.synced(self.reviewed(self.checkpoint(state, "implement", result)))
+        state = self.reviewed(self.checkpoint(state, "implement", result))
         failed = self.result(state, "qa_check", status="blocked", files=["product.txt"],
                              blockers=["AC1: still the old text"])
         reason = self.owned(state, "repair", "--reason", "Again", "--result-file", str(failed),
                             success=False)["reason"]
         self.assertIn("Failed QA criteria", reason)
         state = self.qa_checked(state)
-        self.assertEqual(state["stage"], "handoff")
+        self.assertEqual(state["stage"], "sync_after")
 
     def test_automatic_qa_cannot_pass_changed_code(self):
-        state = self.synced(self.reviewed(self.built()))
+        state = self.reviewed(self.built())
         (self.repo / "product.txt").write_text("qa edit\n")
         result = self.result(state, "qa_check")
         self.assertIn("Validated file changed", self.checkpoint(state, "qa_check", result, success=False)["reason"])
@@ -1089,7 +1091,7 @@ class RunStateTests(unittest.TestCase):
         (self.repo / "product.txt").write_text("updated\n")
         result = self.result(state, "implement", files=["product.txt"],
                              validation=[{"command": "check", "exit_code": 0}])
-        state = self.reviewed(self.checkpoint(state, "implement", result))
+        state = self.qa_checked(self.reviewed(self.checkpoint(state, "implement", result)))
         (self.repo / ".shipit/stack.md").write_text("New evidence\n")
         result = self.result(state, "sync_after", status="blocked",
                              files=["product.txt", ".shipit/stack.md"], blockers=["Plan conflict"])

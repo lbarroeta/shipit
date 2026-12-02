@@ -123,15 +123,15 @@ results table, no screenshots or traces; results stay in the report for the huma
 ## Inside run
 
 `run` dispatches this skill through its `run-qa` agent as the `qa_check` stage,
-after final sync and **before** delivery, so a failed criterion goes back to the
+after review and **before** final sync and delivery, so a failed criterion goes back to the
 builder in the same run instead of after the PR. Same hard rules and steps 1–6,
 with these differences:
 
-- **No PR yet.** The QA steps, environment and login come from the final delivery
-  report the coordinator passes, not from `gh` or `status`. The checkout under test
-  is the run's own; the base URL comes from the coordinator. In a card worktree a
-  local URL from the QA guide serves another checkout, so without a URL the
-  coordinator names for that worktree → not checked.
+- **No PR yet.** The QA steps, environment and login come from the builder report
+  the coordinator passes, not from `gh` or `status`. The checkout under test is the
+  run's own and the base URL comes from the coordinator, which serves the app from
+  that checkout (`qa.serve`) and stops it afterwards: QA itself still never starts
+  or stops a server. No URL given → not checked.
 - **Unattended: never asks.** Whatever would ask — no base URL, a non-local URL, the
   headless browser not installed — skips the check and names the reason and the
   exact fix; the run continues to delivery and its human QA, as before this stage.

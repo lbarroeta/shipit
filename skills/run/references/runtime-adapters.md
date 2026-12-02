@@ -9,7 +9,7 @@ command applies `.shipit/config.json` overrides at
 `run.models.<anthropic|openai>.<sync|plan|implement|review|qa_check|handoff>`, each a complete
 `{"model": "...", "effort": "..."}` pair. Do not modify global session settings.
 Route keys are `sync`, `plan`, `implement`, `review`, `qa_check` and `handoff`. Checkpoints are
-`sync_before`, `plan`, `implement`, `review`, `sync_after`, `qa_check` and `handoff`; both sync
+`sync_before`, `plan`, `implement`, `review`, `qa_check`, `sync_after` and `handoff`; both sync
 checkpoints use route `sync` and `skills/sync/SKILL.md`; `qa_check` uses `skills/qa/SKILL.md`. The code stages retain
 their existing skill paths. Native agent names are `run-sync`, `run-planner`,
 `run-builder`, `run-reviewer`, `run-qa` and `run-delivery`. Public skill names are not checkpoint keys.

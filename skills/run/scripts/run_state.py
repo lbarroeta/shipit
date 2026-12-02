@@ -534,11 +534,11 @@ def reset_plan(state, reason):
 
 
 REPAIR_COUNTERS = ("review_repairs", "qa_check_repairs")
-BUILT_STAGES = ("implement", "review", "sync_after", "qa_check", "handoff")
+BUILT_STAGES = ("implement", "review", "qa_check", "sync_after", "handoff")
 
 
 def reopen_implementation(repo, state):
-    """Invalidate builder, review, final sync, automatic QA and delivery evidence; the current diff becomes run-owned."""
+    """Invalidate builder, review, automatic QA, final sync and delivery evidence; the current diff becomes run-owned."""
     state["owned_files"] = {name: file_digest(repo / name) for name in changed_paths(repo)}
     for counter in REPAIR_COUNTERS:
         state.pop(counter, None)
@@ -745,7 +745,7 @@ def context_check(repo, state, run_dir):
 
 def checkpoint(repo, state, args):
     expected = {"sync_before": "plan", "plan": "implement", "implement": "review",
-                "review": "sync_after", "sync_after": "qa_check", "qa_check": "handoff", "handoff": "qa"}
+                "review": "qa_check", "qa_check": "sync_after", "sync_after": "handoff", "handoff": "qa"}
     if state["stage"] != args.stage:
         raise Blocked(f"Expected stage {state['stage']}, received {args.stage}.")
     result = read_result(args.result_file)
@@ -885,7 +885,7 @@ def main():
                     verify_artifacts(state)
                 if args.command == "repair":
                     if state["stage"] not in {"review", "sync_after", "qa_check"}:
-                        raise Blocked("Repair is only applicable after review, implementation sync or automatic QA failed.")
+                        raise Blocked("Repair is only applicable after review, automatic QA or implementation sync failed.")
                     if state["stage"] in {"review", "qa_check"}:
                         counter = f"{state['stage']}_repairs"
                         if state.get(counter, 0) >= 1 and not args.user_decision:

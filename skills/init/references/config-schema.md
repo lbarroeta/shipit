@@ -74,6 +74,8 @@ downgraded to `null` after failing verification. `doctor` and `init` print it.
 | `worktree.setup` | string \| null | Runs once after a worktree is created, and when `run` starts a task in one. Detected by init recipe 12; never rewrites a lockfile |
 | `worktree.credentials` | `link` \| `skip` \| null | Rails only, asked once (recipe 12). `link` → the credentials keys are in `link[]`; otherwise `run` reports a missing key |
 | `worktree.database` | `per_worktree` \| `shared` \| null | Rails with a server database only, asked once (recipe 12). `per_worktree` → `run` suffixes development/test names in each worktree's `config/database.yml`, marked `skip-worktree`; never committed |
+| `qa.serve` | string \| null | Foreground command that serves the app on `{port}` from the checkout it runs in, e.g. `bin/rails server -p {port}`. `run` starts it with `scripts/serve.py` before its automatic QA and stops it afterwards. Detected by recipe 13; `null` → QA uses the QA guide's URL, main checkout only |
+| `qa.url` | string \| null | Local URL the served app answers on, e.g. `http://localhost:{port}`. Required with `qa.serve` |
 | `ci.config` | string \| null | The CI file |
 | `ci.required_jobs` | string[] | Jobs that gate the merge |
 | `unknown[]` | string[] | Every undetermined key |
@@ -98,6 +100,7 @@ Substituted at call time. Never bake the value in.
 | `{q}` | A natural-language question | `graph.query` |
 | `{node}` | One file, symbol, or concept name | `graph.explain` |
 | `{a}`, `{b}` | Two node names, in order | `graph.path` |
+| `{port}` | A free local port, also exported as `PORT` | `qa.serve`, `qa.url` |
 
 A `test_one` without `{path}` is malformed: `code-implement` cannot target a single
 test, the red-green loop is unavailable, and required tests become a validation

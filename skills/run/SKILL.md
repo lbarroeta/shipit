@@ -1,6 +1,6 @@
 ---
 name: run
-description: Execute one or more existing issues or cards from their IDs or URLs through shipit context sync, planning, implementation, code review, final sync, automatic browser QA and handoff, using native subagents with stage-specific models; several cards run in parallel, each in a worktree run creates. Resume the same task or process human QA feedback. For non-developers with a defined task; not for drafting ideas or creating tickets. Supports Claude Code and local Codex.
+description: Execute one or more existing issues or cards from their IDs or URLs through shipit context sync, planning, implementation, code review, automatic browser QA, final sync and handoff, using native subagents with stage-specific models; several cards run in parallel, each in a worktree run creates. Resume the same task or process human QA feedback. For non-developers with a defined task; not for drafting ideas or creating tickets. Supports Claude Code and local Codex.
 metadata:
   input: issue-id-or-url
   output: qa-delivery
@@ -139,11 +139,30 @@ hand inside a linked worktree is prepared the same way. The planner always gets
    automatic round only: a Must fix that persists pauses for the user, who decides —
    another round (`repair --user-decision`), accepting the finding (re-dispatch
    review with the decision), or `replan`.
-8. **Context after implementation.** Run the helper's `verify` before dispatch to
+8. **Automatic QA.** Run `verify`. Then get the app serving this checkout:
+   `qa.serve` set → `scripts/serve.py --repo <checkout> start`, whose `url` is the
+   base URL; `blocked` → the check is skipped with its reason (it names the log).
+   `qa.serve` null → the QA guide's URL, in the main checkout only: in a card
+   worktree it serves another checkout, so only a URL the user named for that
+   worktree counts. Delegate `shipit:qa` per its *Inside run* section using route
+   `qa_check` and the absolute `skills/qa/SKILL.md` path, with the task snapshot, the
+   checkpointed **builder report** (its QA steps, environment and login), checkout,
+   base URL, any env file the user named, and report/result paths. When it returns,
+   whatever its outcome, run `serve.py --repo <checkout> stop`. Checkpoint
+   `qa_check` only with empty blockers — the helper rejects it if validated files
+   changed. A skipped check (no URL, server not answering, browser not installed) is
+   completed: carry its reason to step 11. Failed criteria → save the blocked result
+   and run `repair --result-file ... --reason ...`: the builder gets each failed
+   criterion's expected, actual and video path and fixes it inside the plan; review
+   and this QA run again. One automatic round only: a criterion that still fails
+   pauses for the user, who decides — another round (`repair --user-decision`),
+   re-dispatching QA with their decision on that criterion (such as "the check is
+   wrong, leave it manual"), or `replan`.
+9. **Context after implementation.** Run the helper's `verify` before dispatch to
    check builder artifacts/files have not changed. Delegate `shipit:sync` in
    `after-implement` phase using the same `sync` route, with plan, builder report,
-   review report, validated manifest and ownership. Should fix, Nice to have and
-   Accepted by user findings go under the delivery report's `Known Risks or
+   review and QA reports, validated manifest and ownership. Should fix, Nice to have and
+   Accepted by user findings, and QA's `unclear`, `manual` or skipped criteria, go under the delivery report's `Known Risks or
    Follow-ups`. It returns a separate final delivery report
    that includes context/doc edits and applicable final validation. Preserve the
    original builder report. Checkpoint `sync_after` only with current/updated
@@ -153,21 +172,6 @@ hand inside a linked worktree is prepared the same way. The planner always gets
    A required product check failure uses `repair --result-file ... --reason ...`
    to return to the builder, then sync again; changed plan scope uses `replan` and
    the user's decision when needed. Never send stale builder hashes to delivery.
-9. **Automatic QA.** Run `verify`, then delegate `shipit:qa` per its *Inside run*
-   section using route `qa_check` and the absolute `skills/qa/SKILL.md` path, with
-   the task snapshot, the checkpointed **sync_after delivery report** (its QA steps,
-   environment and login), checkout, base URL when known (in a card worktree, only
-   one the user named for that worktree), any env file the user named, and
-   report/result paths. Wait; checkpoint `qa_check` only with empty blockers — the
-   helper rejects it if validated files changed. A skipped check (environment
-   unreachable, browser not installed, no URL) is completed: carry its reason to
-   step 11. Failed criteria → save the blocked result and run `repair --result-file
-   ... --reason ...`: the builder gets each failed criterion's expected, actual and
-   video path and fixes it inside the plan; review, final sync and this QA run
-   again. One automatic round only: a criterion that still fails pauses for the
-   user, who decides — another round (`repair --user-decision`), re-dispatching QA
-   with their decision on that criterion (such as "the check is wrong, leave it
-   manual"), or `replan`.
 10. **Delivery.** Run `verify` against the post-sync snapshot. Delegate
    `shipit:code-handoff` in `implementation` mode with its absolute skill path,
    immutable **sync_after delivery report**, original builder evidence, current
@@ -186,7 +190,7 @@ hand inside a linked worktree is prepared the same way. The planner always gets
    checkpointed final delivery report. `steps` null → read those sections from
    `qa_guide.report`; still none → report the missing QA guide as a gap. Never
    re-run sync, planning, building or delivery to regenerate QA steps. Reachable environment/account/setup available
-   → "Ready for QA", with the `qa_check` report from step 9: each criterion's proposed
+   → "Ready for QA", with the `qa_check` report from step 8: each criterion's proposed
    result and video path, plus the PR comment with the videos when every criterion passed, for the human to
    watch and confirm. Its proposed results are
    evidence for the human, never a recorded result. That check was skipped → name its
@@ -196,12 +200,12 @@ hand inside a linked worktree is prepared the same way. The planner always gets
    A draft PR or green tests do not mean human QA passed. Record only explicit human
    results. On failure, attach the failed step/expected/actual evidence, invalidate
    implementation/final-sync/QA/delivery checkpoints and delegate repair to the builder on the
-   same branch, followed by review, final sync and automatic QA before delivery. A scope change returns to the user and planner.
+   same branch, followed by review, automatic QA and final sync before delivery. A scope change returns to the user and planner.
    **Updating with main.** A delivered (qa/done) task whose PR conflicts with main
    (`gh pr view --json mergeable` → `CONFLICTING`), or whose user asks to update
    it: `begin`, then `update --reason`. It merges the fetched main without
    committing, lists `conflicts` and returns to implement. The builder resolves them
-   within the card's criteria and revalidates; review, final sync, automatic QA and delivery follow, and
+   within the card's criteria and revalidates; review, automatic QA, final sync and delivery follow, and
    delivery's commit completes the merge on the same PR. A conflict that changes
    what the card must do goes to the user and `replan`. Never rebase or force-push.
 12. **Pause cleanly.** After children finish, pause the run to release both locks
