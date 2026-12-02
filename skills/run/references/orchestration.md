@@ -47,7 +47,7 @@ Only the owning coordinator can checkpoint or pause.
 detached worktree, or `false` when that path already is one of this repository's
 worktrees. A path that exists as anything else blocks.
 
-Stages: `preparing → sync_before → plan → implement → review → sync_after → handoff → qa → done`. `pause` preserves
+Stages: `preparing → sync_before → plan → implement → review → qa_check → sync_after → handoff → qa → done`. `pause` preserves
 stage and releases locks. A later `begin` reacquires them. Resume requires the same
 checkout and unchanged source/artifact hashes; it restores the saved branch only
 from a clean tree and never resets to main. Display saved QA/done results through
@@ -111,7 +111,15 @@ carries the QA guide forward. The implement checkpoint rejects leftover markers.
 The reviewer then reviews only those resolutions — `git diff MERGE_HEAD -- <path>`
 for each conflict plus the report's Files Changed — never upstream's own changes,
 which main already reviewed.
-With a merge in progress, pass delivery the last `updates` entry's `upstream` SHA:
+After a `qa_check` repair, the builder gets the saved QA report's failed criteria
+(expected, actual, video path) as its feedback; the criteria stay the ticket's.
+Automatic QA: execute `shipit:qa` per its *Inside run* section against the builder
+report's QA steps and the supplied base URL — the app the coordinator serves from
+this checkout with `scripts/serve.py` when `qa.serve` is set, stopped once QA returns; headless, read-only, never asks, posts
+nothing, and adds `attempt` (the attempt folder, or null when skipped) to its
+result. After `handoff`, the same agent in publish mode gets that folder and the PR
+URL, posts the evidence with `skills/qa/scripts/post_evidence.py`, and returns
+`comment_url`; it never re-runs the checks. With a merge in progress, pass delivery the last `updates` entry's `upstream` SHA:
 `code-handoff § Merge in progress` checks it against `MERGE_HEAD`, stages the
 manifest and closes the merge with a plain commit; never abort, rebase or force-push it.
 Each child saves a result JSON and returns its path plus a short summary:
@@ -128,10 +136,11 @@ Each child saves a result JSON and returns its path plus a short summary:
 ```
 
 `effective` is populated by the coordinator only from runtime metadata; children
-leave unknown values null. The planner, the reviewer and both sync stages must return empty `blockers` for completion.
+leave unknown values null. The planner, the reviewer, both sync stages and automatic QA must return empty `blockers` for completion.
 A reviewer requesting changes returns `blocked` with one blocker per Must fix or
 `in scope` Should fix (re-review: Must fix only) and the unchanged `files` manifest;
-that result is what `repair` saves.
+that result is what `repair` saves. Automatic QA with a failed criterion returns
+`blocked` the same way: one blocker per failed criterion and the unchanged `files`.
 Builder adds `validation`: exact executed `{ "command": "...", "exit_code": 0 }`
 entries, plus `files`: repo-relative paths exactly matching the tracked diff and
 non-ignored untracked files. Retain non-ignored generated plans here for ownership
@@ -220,15 +229,16 @@ python3 /plugin/skills/run/scripts/run_state.py --repo /repo qa --issue-key 'lin
 ```
 
 `pass` moves to done. `blocked` stays at qa. `fail` keeps the plan/branch, records
-feedback and invalidates builder/review/final-sync/delivery checkpoints, returning to implement.
+feedback and invalidates builder/review/final-sync/QA/delivery checkpoints, returning to implement.
 After a product validation failure discovered by sync, save its blocked result
 with full owned manifest, then run `repair --issue-key KEY --owner OWNER
 --reason 'Exact failed check' --result-file /run-dir/blocked-sync.json`. This archives
 the old implementation evidence, retains plan/pre-sync, and returns to implement.
-A review requesting changes uses the same `repair` from the `review` stage. The
-helper allows one review repair per implementation cycle; a second needs
-`--user-decision 'User's words'` after the user decided. Every repair goes through
-review again before final sync.
+A review requesting changes, or automatic QA with a failed criterion, uses the same
+`repair` from the `review` or `qa_check` stage. The helper allows one repair per
+stage per implementation cycle; a second needs `--user-decision 'User's words'`
+after the user decided. Every repair goes through review, automatic QA and final
+sync again before delivery.
 The builder receives sync-owned doc/config changes and must revalidate before a
 new sync_after checkpoint. `replan` instead reruns sync_before and planning.
 
@@ -238,5 +248,5 @@ implement like a QA failure, recording `{reason, upstream, conflicts}` under
 `updates`. It refuses when the branch already contains main or when the remote
 task branch has commits this checkout lacks (for example GitHub's "Update branch"):
 reconcile delivery first.
-Do not mark pass from automated checks or another agent's opinion. Give the builder
+Do not mark pass from automated checks, the `qa_check` stage or another agent's opinion. Give the builder
 the recorded feedback; keep any corrective work inside the original criteria.

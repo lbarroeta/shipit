@@ -25,7 +25,9 @@ repository's rules at every step:
 4. **Implements and validates.** `code-implement` follows the plan, runs the repo's
    own test, lint and build commands, and writes QA steps a non-developer can follow.
    `code-review` then reviews the diff with ponytail's `ponytail-review` against the
-   plan and the repo's rules; must-fix findings go back to the builder.
+   plan and the repo's rules; must-fix findings go back to the builder. Inside `run`,
+   `qa` then checks each acceptance criterion in a headless browser before the PR;
+   a failed criterion goes back to the builder too.
 5. **Delivers.** `code-handoff` creates the branch, commit, push and a
    ready-for-review PR, and moves the card to review — only the actions listed in
    `handoff.allow`. In Claude Code, a `run`'s PR ends with its total time and

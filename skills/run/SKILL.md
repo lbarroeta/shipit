@@ -1,6 +1,6 @@
 ---
 name: run
-description: Execute one or more existing issues or cards from their IDs or URLs through shipit context sync, planning, implementation, code review, final sync and handoff, using native subagents with stage-specific models; several cards run in parallel, each in a worktree run creates. Resume the same task or process human QA feedback. For non-developers with a defined task; not for drafting ideas or creating tickets. Supports Claude Code and local Codex.
+description: Execute one or more existing issues or cards from their IDs or URLs through shipit context sync, planning, implementation, code review, automatic browser QA, final sync and handoff, using native subagents with stage-specific models; several cards run in parallel, each in a worktree run creates. Resume the same task or process human QA feedback. For non-developers with a defined task; not for drafting ideas or creating tickets. Supports Claude Code and local Codex.
 metadata:
   input: issue-id-or-url
   output: qa-delivery
@@ -69,7 +69,7 @@ hand inside a linked worktree is prepared the same way. The planner always gets
    provider and branch chosen from the tracker or repo conventions. If neither
    supplies one, use `codex/<issue-id>-<slug>` in Codex or ask in Claude Code.
    First query `status`; it reads the run from any checkout. A saved qa/done result
-   with no new human feedback and no conflict with main (step 10) is
+   with no new human feedback and no conflict with main (step 11) is
    displayed without switching branches or acquiring locks: show its `qa_guide`
    and the PR link, then stop. Never dispatch a stage to rebuild them. A run whose
    `repo` is another existing checkout of this repository, such as a card worktree,
@@ -84,7 +84,7 @@ hand inside a linked worktree is prepared the same way. The planner always gets
    force-push or adopt an unrelated branch. Resume keeps the saved branch and
    checkout; it never pulls `main` again. If another task's branch is selected,
    it switches to the saved branch only when clean. Resolve and verify availability
-   of all five returned model/effort routes before any child runs. Retain owner
+   of all six returned model/effort routes before any child runs. Retain owner
    token and state path. In a linked worktree `main` is never checked out: the
    branch starts from the fetched upstream SHA, so the main checkout may stay
    dirty. `begin` then returns `worktree` (null in the main checkout) after copying
@@ -139,11 +139,30 @@ hand inside a linked worktree is prepared the same way. The planner always gets
    automatic round only: a Must fix that persists pauses for the user, who decides —
    another round (`repair --user-decision`), accepting the finding (re-dispatch
    review with the decision), or `replan`.
-8. **Context after implementation.** Run the helper's `verify` before dispatch to
+8. **Automatic QA.** Run `verify`. Then get the app serving this checkout:
+   `qa.serve` set → `scripts/serve.py --repo <checkout> start`, whose `url` is the
+   base URL; `blocked` → the check is skipped with its reason (it names the log).
+   `qa.serve` null → the QA guide's URL, in the main checkout only: in a card
+   worktree it serves another checkout, so only a URL the user named for that
+   worktree counts. Delegate `shipit:qa` per its *Inside run* section using route
+   `qa_check` and the absolute `skills/qa/SKILL.md` path, with the task snapshot, the
+   checkpointed **builder report** (its QA steps, environment and login), checkout,
+   base URL, any env file the user named, and report/result paths. When it returns,
+   whatever its outcome, run `serve.py --repo <checkout> stop`. Checkpoint
+   `qa_check` only with empty blockers — the helper rejects it if validated files
+   changed. A skipped check (no URL, server not answering, browser not installed) is
+   completed: carry its reason to step 11. Failed criteria → save the blocked result
+   and run `repair --result-file ... --reason ...`: the builder gets each failed
+   criterion's expected, actual and video path and fixes it inside the plan; review
+   and this QA run again. One automatic round only: a criterion that still fails
+   pauses for the user, who decides — another round (`repair --user-decision`),
+   re-dispatching QA with their decision on that criterion (such as "the check is
+   wrong, leave it manual"), or `replan`.
+9. **Context after implementation.** Run the helper's `verify` before dispatch to
    check builder artifacts/files have not changed. Delegate `shipit:sync` in
    `after-implement` phase using the same `sync` route, with plan, builder report,
-   review report, validated manifest and ownership. Should fix, Nice to have and
-   Accepted by user findings go under the delivery report's `Known Risks or
+   review and QA reports, validated manifest and ownership. Should fix, Nice to have and
+   Accepted by user findings, and QA's `unclear`, `manual` or skipped criteria, go under the delivery report's `Known Risks or
    Follow-ups`. It returns a separate final delivery report
    that includes context/doc edits and applicable final validation. Preserve the
    original builder report. Checkpoint `sync_after` only with current/updated
@@ -153,35 +172,43 @@ hand inside a linked worktree is prepared the same way. The planner always gets
    A required product check failure uses `repair --result-file ... --reason ...`
    to return to the builder, then sync again; changed plan scope uses `replan` and
    the user's decision when needed. Never send stale builder hashes to delivery.
-9. **Delivery.** Run `verify` against the post-sync snapshot. Delegate
+10. **Delivery.** Run `verify` against the post-sync snapshot. Delegate
    `shipit:code-handoff` in `implementation` mode with its absolute skill path,
    immutable **sync_after delivery report**, original builder evidence, current
    allow-list and durable journal. Wait and verify actual outcomes; checkpoint
    `handoff` only when permitted steps finished or were deliberately skipped.
    Partial delivery stays at `handoff`; reconcile effects before retrying.
-10. **Human QA.** Present what changed, where to test, plain-language steps with
+   **Publish the QA evidence.** Once `handoff` is checkpointed with a PR URL and
+   the `qa_check` result has an `attempt` folder, dispatch `run-qa` again (route
+   `qa_check`, same skill path) in its *Inside run* publish mode with that folder and
+   the PR URL. Not a checkpoint: wait, and carry its `comment_url` or blocked reason
+   to step 11. A blocked publish never blocks QA; name what is missing. No PR, or
+   no attempt → nothing to publish.
+11. **Human QA.** Present what changed, where to test, plain-language steps with
    expected results, and what remains, including pending product-doc patches. The steps are the `qa_guide.steps` returned
    by the `handoff` checkpoint, copied verbatim: the QA sections of the
    checkpointed final delivery report. `steps` null → read those sections from
    `qa_guide.report`; still none → report the missing QA guide as a gap. Never
    re-run sync, planning, building or delivery to regenerate QA steps. Reachable environment/account/setup available
-   → "Ready for QA", and offer `/shipit:qa <ID>`: it runs each criterion in a hidden
-   browser, one video each, while the user keeps working; its proposed results are
-   evidence for the human, never a recorded result. Missing environment → "Implemented; QA blocked", with the
+   → "Ready for QA", with the `qa_check` report from step 8: each criterion's proposed
+   result and video path, plus the PR comment with the videos when every criterion passed, for the human to
+   watch and confirm. Its proposed results are
+   evidence for the human, never a recorded result. That check was skipped → name its
+   reason and offer `/shipit:qa <ID>` once the environment is up. Missing environment → "Implemented; QA blocked", with the
    missing prerequisite, never terminal instructions for the non-developer. Backend
    only → report what automated validation covered and any applicable non-UI checks.
    A draft PR or green tests do not mean human QA passed. Record only explicit human
    results. On failure, attach the failed step/expected/actual evidence, invalidate
-   implementation/final-sync/delivery checkpoints and delegate repair to the builder on the
-   same branch, followed by review and final sync before delivery. A scope change returns to the user and planner.
+   implementation/final-sync/QA/delivery checkpoints and delegate repair to the builder on the
+   same branch, followed by review, automatic QA and final sync before delivery. A scope change returns to the user and planner.
    **Updating with main.** A delivered (qa/done) task whose PR conflicts with main
    (`gh pr view --json mergeable` → `CONFLICTING`), or whose user asks to update
    it: `begin`, then `update --reason`. It merges the fetched main without
    committing, lists `conflicts` and returns to implement. The builder resolves them
-   within the card's criteria and revalidates; review, final sync and delivery follow, and
+   within the card's criteria and revalidates; review, automatic QA, final sync and delivery follow, and
    delivery's commit completes the merge on the same PR. A conflict that changes
    what the card must do goes to the user and `replan`. Never rebase or force-push.
-11. **Pause cleanly.** After children finish, pause the run to release both locks
+12. **Pause cleanly.** After children finish, pause the run to release both locks
    while waiting for QA, a decision or after any failure. For incomplete work,
    persist the verified child result and full run-owned manifest using
    `pause --result-file`; those file hashes protect ownership on resume. No child may still be
@@ -203,15 +230,15 @@ A single reference never creates a worktree.
    it on a repeated run. Then step 3 for that card with `--repo <path>`, its own
    task file, branch and owner token, and `worktree.setup` inside that path. The
    main checkout is never switched, so it may stay dirty.
-3. **Advance each pipeline on its own.** Steps 4–9 for every card at once: dispatch
+3. **Advance each pipeline on its own.** Steps 4–10 for every card at once: dispatch
    a card's next stage as soon as its last checkpoint lands, never two stages of one
    card together. Every helper call takes the card's `--repo`; every delegation
    names the card's worktree as its checkout, and children run every command
    there, never in the main checkout. Keep a short ledger per card: stage, owner,
    state path, worktree.
 4. **One card's trouble stays its own.** A blocker, decision or failure pauses that
-   card (step 11) while the others continue. Ask the user per card, naming it.
-5. **QA per card.** Present step 10 for each card as it reaches QA, its worktree as
+   card (step 12) while the others continue. Ask the user per card, naming it.
+5. **QA per card.** Present step 11 for each card as it reaches QA, its worktree as
    where to test. Feedback names its card and goes to that card's builder.
 6. **Resume.** The same command again reuses the worktrees and resumes each saved
    run; one card alone resumes in its worktree per step 3.

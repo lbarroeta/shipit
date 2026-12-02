@@ -68,6 +68,12 @@ after the coordinator checks the generated plan. Scope/security/data blockers
 still go to the user. `code-implement --defer-handoff` lets the builder return control
 before review, final sync and the separate delivery agent run. The reviewer runs
 `code-review` read-only; must-fix findings return to the builder once, then to you.
+After review, `run-qa` checks each acceptance criterion in a headless browser
+(`qa`, one video each); a failed criterion also returns to the builder once, then
+to you. With `qa.serve` set, `run` starts the app from the run's own checkout on a
+free port for that check and stops it afterwards, so card worktrees are checked
+too. Without it, or when the app does not answer, the check is skipped without
+blocking delivery.
 Standalone `code-implement` also returns its report; invoke `code-review`, `sync`
 and `code-handoff` explicitly afterward.
 
@@ -155,7 +161,7 @@ leave explicit stale/unknown coverage. This applies to standalone sync and both
 run checkpoints. `--check` and `--upgrade` do not update the graph. No automatic
 tool installation or full graph build.
 
-Run checkpoints are `sync_before → plan → implement → sync_after → handoff`.
+Run checkpoints are `sync_before → plan → implement → review → qa_check → sync_after → handoff`.
 Both sync checkpoints use the independently configurable `run.models.<provider>.sync`
 route. The final sync produces a separate delivery report including contract/doc
 edits and final validation; the builder report remains immutable. A newly required

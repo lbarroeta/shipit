@@ -77,6 +77,8 @@ class RunStateTests(unittest.TestCase):
     def synced(self, state):
         if state["stage"] == "review":
             state = self.reviewed(state)
+        if state["stage"] == "qa_check":
+            state = self.qa_checked(state)
         files = sorted(filter(None, (self.git(self.repo, "diff", "--name-only", "--no-renames", "HEAD")
                        + "\n" + self.git(self.repo, "ls-files", "--others", "--exclude-standard")).splitlines()))
         result = self.result(state, state["stage"], files=files, context_status="current",
@@ -112,6 +114,9 @@ class RunStateTests(unittest.TestCase):
         result = self.result(state, "implement", files=["product.txt"],
                              validation=[{"command": "git diff --check", "exit_code": 0}])
         return self.synced(self.checkpoint(state, "implement", result))
+
+    def qa_checked(self, state):
+        return self.checkpoint(state, "qa_check", self.result(state, "qa_check"))
 
     def delivered(self):
         state = self.implemented()
@@ -865,7 +870,7 @@ class RunStateTests(unittest.TestCase):
         (self.repo / "product.txt").write_text("updated\n")
         result = self.result(state, "implement", files=["product.txt"],
                              validation=[{"command": "git diff --check", "exit_code": 0}])
-        state = self.reviewed(self.checkpoint(state, "implement", result))
+        state = self.qa_checked(self.reviewed(self.checkpoint(state, "implement", result)))
         result = self.result(state, "sync_after", files=["product.txt"], context_status="current",
                              requires_revalidation=False,
                              validation=[{"command": "git diff --check", "exit_code": 0}])
@@ -901,7 +906,7 @@ class RunStateTests(unittest.TestCase):
         (self.repo / "product.txt").write_text("updated\n")
         result = self.result(state, "implement", files=["product.txt"],
                              validation=[{"command": "git diff --check", "exit_code": 0}])
-        state = self.reviewed(self.checkpoint(state, "implement", result))
+        state = self.qa_checked(self.reviewed(self.checkpoint(state, "implement", result)))
         self.assertNotIn("qa_guide", state)
         result = self.result(state, "sync_after", files=["product.txt"], context_status="current",
                              requires_revalidation=False,
@@ -938,7 +943,7 @@ class RunStateTests(unittest.TestCase):
                              validation=[{"command": "git diff --check", "exit_code": 0}])
         state = self.checkpoint(state, "implement", result)
         self.assertEqual(state["stage"], "review")
-        state = self.reviewed(state)
+        state = self.qa_checked(self.reviewed(state))
         builder = Path(state["artifacts"]["implement"]["path"]).read_bytes()
         self.owned(state, "verify")
         result = self.result(state, "handoff", delivery_status="completed")
@@ -976,7 +981,7 @@ class RunStateTests(unittest.TestCase):
         (self.repo / "product.txt").write_text("updated\n")
         result = self.result(state, "implement", files=["product.txt"],
                              validation=[{"command": "check", "exit_code": 0}])
-        state = self.reviewed(self.checkpoint(state, "implement", result))
+        state = self.qa_checked(self.reviewed(self.checkpoint(state, "implement", result)))
         failed = self.result(state, "sync_after", status="blocked", files=["product.txt"],
                              blockers=["New required check failed"])
         state = self.owned(state, "repair", "--reason", "New check", "--result-file", str(failed))
@@ -1025,6 +1030,36 @@ class RunStateTests(unittest.TestCase):
         result = self.result(state, "review")
         self.assertIn("Validated file changed", self.checkpoint(state, "review", result, success=False)["reason"])
 
+    def test_failed_automatic_qa_returns_to_builder_once_then_needs_the_user(self):
+        state = self.reviewed(self.built())
+        self.assertEqual(state["stage"], "qa_check")
+        result = self.result(state, "handoff", delivery_status="completed")
+        self.assertIn("Expected stage qa_check", self.checkpoint(state, "handoff", result, success=False)["reason"])
+        failed = self.result(state, "qa_check", status="blocked", files=["product.txt"],
+                             blockers=["AC1: expected the updated text, got the old one"])
+        self.assertEqual(self.checkpoint(state, "qa_check", failed, success=False)["status"], "blocked")
+        state = self.owned(state, "repair", "--reason", "AC1 failed", "--result-file", str(failed))
+        self.assertEqual(state["stage"], "implement")
+        self.assertEqual(set(state["artifacts"]), {"sync_before", "plan"})
+        self.assertEqual(state["repairs"][-1]["stage"], "qa_check")
+        (self.repo / "product.txt").write_text("fixed\n")
+        result = self.result(state, "implement", files=["product.txt"],
+                             validation=[{"command": "check", "exit_code": 0}])
+        state = self.reviewed(self.checkpoint(state, "implement", result))
+        failed = self.result(state, "qa_check", status="blocked", files=["product.txt"],
+                             blockers=["AC1: still the old text"])
+        reason = self.owned(state, "repair", "--reason", "Again", "--result-file", str(failed),
+                            success=False)["reason"]
+        self.assertIn("Failed QA criteria", reason)
+        state = self.qa_checked(state)
+        self.assertEqual(state["stage"], "sync_after")
+
+    def test_automatic_qa_cannot_pass_changed_code(self):
+        state = self.reviewed(self.built())
+        (self.repo / "product.txt").write_text("qa edit\n")
+        result = self.result(state, "qa_check")
+        self.assertIn("Validated file changed", self.checkpoint(state, "qa_check", result, success=False)["reason"])
+
     def test_human_qa_failure_invalidates_review(self):
         state = self.implemented()
         self.assertIn("review", state["artifacts"])
@@ -1033,6 +1068,7 @@ class RunStateTests(unittest.TestCase):
         state = self.checkpoint(state, "handoff", self.result(state, "handoff", delivery_status="completed"))
         state = self.owned(state, "qa", "--outcome", "fail", "--feedback", "Step 1 failed")
         self.assertNotIn("review", state["artifacts"])
+        self.assertNotIn("qa_check", state["artifacts"])
         self.assertNotIn("review_repairs", state)
 
     def test_legacy_active_run_requires_explicit_reconciliation(self):
@@ -1055,7 +1091,7 @@ class RunStateTests(unittest.TestCase):
         (self.repo / "product.txt").write_text("updated\n")
         result = self.result(state, "implement", files=["product.txt"],
                              validation=[{"command": "check", "exit_code": 0}])
-        state = self.reviewed(self.checkpoint(state, "implement", result))
+        state = self.qa_checked(self.reviewed(self.checkpoint(state, "implement", result)))
         (self.repo / ".shipit/stack.md").write_text("New evidence\n")
         result = self.result(state, "sync_after", status="blocked",
                              files=["product.txt", ".shipit/stack.md"], blockers=["Plan conflict"])
@@ -1082,6 +1118,7 @@ class RunStateTests(unittest.TestCase):
             "plan": {"model": "gpt-6-astra", "effort": "high"},
             "implement": {"model": "gpt-6.1-sol", "effort": "high"},
             "review": {"model": "gpt-6-astra", "effort": "high"},
+            "qa_check": {"model": "gpt-6.1-sol", "effort": "medium"},
             "handoff": {"model": "gpt-6-luna", "effort": "medium"},
         })
         self.assertEqual(self.call("routes", "--provider", "anthropic")["routes"], {
@@ -1089,6 +1126,7 @@ class RunStateTests(unittest.TestCase):
             "plan": {"model": "claude-opus-5-5", "effort": "high"},
             "implement": {"model": "claude-sonnet-5-5", "effort": "high"},
             "review": {"model": "claude-opus-5-5", "effort": "high"},
+            "qa_check": {"model": "claude-sonnet-5-5", "effort": "medium"},
             "handoff": {"model": "claude-haiku-5-5", "effort": "medium"},
         })
         self.config["run"] = {"models": {"openai": {"plan": {"model": "custom", "effort": "high"}}}}

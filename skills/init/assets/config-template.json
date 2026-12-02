@@ -92,6 +92,10 @@
     "credentials": null,
     "database": null
   },
+  "qa": {
+    "serve": null,
+    "url": null
+  },
   "ci": {
     "config": null,
     "required_jobs": []
