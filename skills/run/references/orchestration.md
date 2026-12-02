@@ -115,7 +115,10 @@ After a `qa_check` repair, the builder gets the saved QA report's failed criteri
 (expected, actual, video path) as its feedback; the criteria stay the ticket's.
 Automatic QA: execute `shipit:qa` per its *Inside run* section against the final
 delivery report and the supplied base URL; headless, read-only, never asks, posts
-nothing. With a merge in progress, pass delivery the last `updates` entry's `upstream` SHA:
+nothing, and adds `attempt` (the attempt folder, or null when skipped) to its
+result. After `handoff`, the same agent in publish mode gets that folder and the PR
+URL, posts the evidence with `skills/qa/scripts/post_evidence.py`, and returns
+`comment_url`; it never re-runs the checks. With a merge in progress, pass delivery the last `updates` entry's `upstream` SHA:
 `code-handoff § Merge in progress` checks it against `MERGE_HEAD`, stages the
 manifest and closes the merge with a plain commit; never abort, rebase or force-push it.
 Each child saves a result JSON and returns its path plus a short summary:
