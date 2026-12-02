@@ -43,11 +43,14 @@ class PostEvidenceTests(unittest.TestCase):
                     "FAKE_GH_STORE": str(self.store)}
         self.folder = self.directory / "shipit/qa/ENG-412/20261202-150000"
         self.folder.mkdir(parents=True)
-        for name in ("AC1.webm", "AC2.webm", "AC2.png", "AC1-trace.zip"):
+        for name in ("AC1.webm", "AC2.webm", "AC2.png", "AC3.webm"):
             (self.folder / name).write_bytes(b"x")
-        (self.folder / "pr-comment.md").write_text(
-            "## QA evidence\n\n### AC1 — Orders\n\n![AC1](./AC1.webm)\n\n"
-            "### AC2 — Export\n\n![AC2](./AC2.webm)\n\n![AC2 failure](./AC2.png)\n")
+        self.write_results([
+            {"ac": "AC1", "criterion": "Orders list shows its heading", "outcome": "pass", "video": "AC1.webm"},
+            {"ac": "AC3", "criterion": "Totals add up", "outcome": "pass", "video": "AC3.webm"}])
+
+    def write_results(self, results):
+        (self.folder / "results.json").write_text(json.dumps(results))
 
     def post(self, success=True):
         result = subprocess.run([sys.executable, str(SCRIPT), str(self.folder), PR],
@@ -58,26 +61,38 @@ class PostEvidenceTests(unittest.TestCase):
     def gh(self):
         return json.loads(self.store.read_text())
 
-    def test_attaches_exactly_the_referenced_files_and_posts_once(self):
+    def test_posts_every_video_without_results_and_only_once(self):
         result = self.post()
         self.assertEqual(result["status"], "posted")
-        self.assertEqual(result["attached"], ["AC1.webm", "AC2.webm", "AC2.png"])
+        self.assertEqual(result["attached"], ["AC1.webm", "AC3.webm"])
         comment = [call for call in self.gh()["calls"] if call["args"][:2] == ["pr", "comment"]
                    and "--help" not in call["args"]]
         self.assertEqual(len(comment), 1)
         self.assertEqual(Path(comment[0]["cwd"]).resolve(), self.folder.resolve())
         attached = [a for i, a in enumerate(comment[0]["args"]) if comment[0]["args"][i - 1] == "--attach"]
-        self.assertEqual(attached, ["./AC1.webm", "./AC2.webm", "./AC2.png"])
+        self.assertEqual(attached, ["./AC1.webm", "./AC3.webm"])
         body = self.gh()["comments"][0]["body"]
         self.assertTrue(body.startswith("<!-- shipit-qa ENG-412 20261202-150000 -->"))
+        self.assertIn("### AC1 — Orders list shows its heading", body)
+        self.assertNotIn("|", body)  # no results table
         self.assertNotIn("](./", body)
         self.assertEqual(self.post()["status"], "exists")
         self.assertEqual(len(self.gh()["comments"]), 1)
 
-    def test_missing_evidence_or_closed_pr_posts_nothing(self):
-        (self.folder / "AC2.png").unlink()
-        self.assertIn("AC2.png", self.post(success=False)["reason"])
-        (self.folder / "AC2.png").write_bytes(b"x")
+    def test_any_criterion_not_passed_missing_video_or_closed_pr_posts_nothing(self):
+        passed = {"ac": "AC1", "outcome": "pass", "video": "AC1.webm"}
+        for other in ({"ac": "AC2", "outcome": "fail", "video": "AC2.webm"},
+                      {"ac": "AC2", "outcome": "unclear", "video": "AC2.webm"},
+                      {"ac": "AC4", "outcome": "manual", "reason": "needs a real email inbox"}):
+            self.write_results([passed, other])
+            result = self.post()
+            self.assertEqual(result["status"], "skipped")
+            self.assertIn(f"{other['ac']} ({other['outcome']})", result["reason"])
+        self.write_results([])
+        self.assertEqual(self.post()["status"], "skipped")
+        self.write_results([{"ac": "AC1", "outcome": "pass", "video": "AC9.webm"}])
+        self.assertIn("AC1", self.post(success=False)["reason"])
+        self.write_results([{"ac": "AC1", "outcome": "pass", "video": "AC1.webm"}])
         data = self.gh()
         data["state"] = "MERGED"
         self.store.write_text(json.dumps(data))
@@ -86,8 +101,8 @@ class PostEvidenceTests(unittest.TestCase):
 
     def test_upload_that_leaves_a_local_reference_is_reported(self):
         gh = self.directory / "bin/gh"
-        gh.write_text(gh.read_text().replace('body = body.replace', 'body = body if "AC2.png" in name else body.replace'))
-        self.assertIn("AC2.png", self.post(success=False)["reason"])
+        gh.write_text(gh.read_text().replace('body = body.replace', 'body = body if "AC3" in name else body.replace'))
+        self.assertIn("AC3.webm", self.post(success=False)["reason"])
 
 
 if __name__ == "__main__":

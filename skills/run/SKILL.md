@@ -187,7 +187,7 @@ hand inside a linked worktree is prepared the same way. The planner always gets
    `qa_guide.report`; still none → report the missing QA guide as a gap. Never
    re-run sync, planning, building or delivery to regenerate QA steps. Reachable environment/account/setup available
    → "Ready for QA", with the `qa_check` report from step 9: each criterion's proposed
-   result and video path, plus the PR comment holding the videos, for the human to
+   result and video path, plus the PR comment with the videos when every criterion passed, for the human to
    watch and confirm. Its proposed results are
    evidence for the human, never a recorded result. That check was skipped → name its
    reason and offer `/shipit:qa <ID>` once the environment is up. Missing environment → "Implemented; QA blocked", with the

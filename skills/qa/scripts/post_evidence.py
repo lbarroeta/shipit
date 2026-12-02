@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
-"""Post a qa attempt's pr-comment.md on its PR, attaching exactly the files it references, once.
+"""Post a qa attempt's videos on its PR, once, only when every criterion passed. No results table.
 
     python3 post_evidence.py <attempt folder> <PR url>
 
-Prints JSON: {"status": "posted"|"exists", "url": ..., "attached": [...]}, or
-{"status": "blocked", "reason": ...} with exit code 1. Standard library only; no shell.
+Builds pr-comment.md from the folder's results.json. Prints JSON:
+{"status": "posted"|"exists", "url": ..., "attached": [...]}, {"status": "skipped", "reason": ...}
+when a criterion did not pass, or {"status": "blocked", "reason": ...} with exit code 1.
+Standard library only; no shell.
 """
 import json
 import re
@@ -35,18 +37,22 @@ def find(pr, marker):
 def post(folder, pr):
     if not re.match(r"https://[^/]+/[^/]+/[^/]+/pull/\d+$", pr):
         raise Blocked(f"PR url required (https://<host>/<owner>/<repo>/pull/<n>), got {pr!r}.")
-    body_file = folder / "pr-comment.md"
-    if not body_file.is_file():
-        raise Blocked(f"{body_file} missing: write the comment before posting.")
+    results = json.loads((folder / "results.json").read_text())
+    pending = [f"{entry.get('ac')} ({entry.get('outcome')})" for entry in results if entry.get("outcome") != "pass"]
+    if not results or pending:
+        return {"status": "skipped", "reason": f"Not every criterion passed: {', '.join(pending) or 'no results'}; nothing posted."}
+    passed = results
+    missing = [entry["ac"] for entry in passed if not entry.get("video") or not (folder / entry["video"]).is_file()]
+    if missing:
+        raise Blocked(f"Passed criteria without their video in {folder}: {', '.join(missing)}.")
     # Folder is <git common dir>/shipit/qa/<issue-id>/<attempt>: one comment per attempt.
     marker = f"<!-- shipit-qa {folder.parent.name} {folder.name} -->"
-    body = body_file.read_text()
-    if marker not in body:
-        body_file.write_text(f"{marker}\n{body}")
-    files = list(dict.fromkeys(REFERENCE.findall(body)))
-    missing = [name for name in files if not (folder / name).is_file()]
-    if missing:
-        raise Blocked(f"pr-comment.md references files the attempt does not have: {', '.join(missing)}.")
+    body_file = folder / "pr-comment.md"
+    body_file.write_text("\n\n".join(
+        [f"{marker}\n## QA — {folder.parent.name}"]
+        + [f"### {entry['ac']} — {entry.get('criterion', '')}\n\n![{entry['ac']}](./{entry['video']})" for entry in passed]
+    ) + "\n")
+    files = [entry["video"] for entry in passed]
     if len(files) > LIMIT:
         raise Blocked(f"{len(files)} files referenced; gh attaches at most {LIMIT} per comment.")
     if "--attach" not in gh("pr", "comment", "--help"):
