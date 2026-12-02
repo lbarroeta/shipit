@@ -11,9 +11,10 @@ export const STAGE_BY_AGENT: Record<string, string> = {
   'run-planner': 'code-plan',
   'run-builder': 'code-implement',
   'run-reviewer': 'code-review',
+  'run-qa': 'qa',
   'run-delivery': 'code-handoff',
 }
-const ORDER = ['run', 'sync', 'code-plan', 'code-implement', 'code-review', 'code-handoff']
+const ORDER = ['run', 'sync', 'code-plan', 'code-implement', 'code-review', 'qa', 'code-handoff']
 
 export const empty = (): Totals => ({ ms: 0, stages: {} })
 

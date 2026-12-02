@@ -161,7 +161,7 @@ def routes(repo, provider):
         raise Blocked("run and run.models must be objects.")
     overrides = run_config.get("models", {}).get(provider, {})
     if not isinstance(overrides, dict) or set(overrides) - set(selected):
-        raise Blocked("run.models must contain only sync, plan, implement, review and handoff routes.")
+        raise Blocked("run.models must contain only sync, plan, implement, review, qa_check and handoff routes.")
     selected.update(overrides)
     for stage, route in selected.items():
         if (not isinstance(route, dict) or set(route) != {"model", "effort"}
@@ -495,7 +495,7 @@ def verify_artifacts(state):
 
 def verify_pending(repo, state):
     pending = state.get("pending")
-    if not pending and state["stage"] in {"plan", "implement", "review", "sync_after"} and "owned_files" in state:
+    if not pending and state["stage"] in {"plan", "implement", "review", "sync_after", "qa_check"} and "owned_files" in state:
         owned = state["owned_files"]
         if changed_paths(repo) != set(owned) or any(file_digest(repo / name) != value for name, value in owned.items()):
             raise Blocked("Run-owned files changed since the last checkpoint; reconcile before resuming.")
@@ -525,18 +525,24 @@ def reset_plan(state, reason):
         "owned_files": state.get("pending", {}).get("files", state.get("owned_files", state.get("validated_files", {})))})
     state["artifacts"] = {}
     state.pop("pending", None)
-    state.pop("review_repairs", None)
+    for counter in REPAIR_COUNTERS:
+        state.pop(counter, None)
     state["stage"] = "sync_before"
     state["version"] = 2
     for key in ("validated_files", "validated_head", "validated_diff", "validated_tree", "delivery_files"):
         state.pop(key, None)
 
 
+REPAIR_COUNTERS = ("review_repairs", "qa_check_repairs")
+BUILT_STAGES = ("implement", "review", "sync_after", "qa_check", "handoff")
+
+
 def reopen_implementation(repo, state):
-    """Invalidate builder, review, final sync and delivery evidence; the current diff becomes run-owned."""
+    """Invalidate builder, review, final sync, automatic QA and delivery evidence; the current diff becomes run-owned."""
     state["owned_files"] = {name: file_digest(repo / name) for name in changed_paths(repo)}
-    state.pop("review_repairs", None)
-    for stage in ("implement", "review", "sync_after", "handoff"):
+    for counter in REPAIR_COUNTERS:
+        state.pop(counter, None)
+    for stage in BUILT_STAGES:
         state["artifacts"].pop(stage, None)
 
 
@@ -739,7 +745,7 @@ def context_check(repo, state, run_dir):
 
 def checkpoint(repo, state, args):
     expected = {"sync_before": "plan", "plan": "implement", "implement": "review",
-                "review": "sync_after", "sync_after": "handoff", "handoff": "qa"}
+                "review": "sync_after", "sync_after": "qa_check", "qa_check": "handoff", "handoff": "qa"}
     if state["stage"] != args.stage:
         raise Blocked(f"Expected stage {state['stage']}, received {args.stage}.")
     result = read_result(args.result_file)
@@ -758,7 +764,7 @@ def checkpoint(repo, state, args):
         raise Blocked("Effective model differs from the configured route.")
     if effective.get("effort") and effective["effort"] != requested["effort"]:
         raise Blocked("Effective effort differs from the configured route.")
-    if args.stage in {"sync_before", "plan", "review", "sync_after"} and result.get("blockers") != []:
+    if args.stage in {"sync_before", "plan", "review", "sync_after", "qa_check"} and result.get("blockers") != []:
         raise Blocked("The stage must explicitly report no unresolved blockers.")
     if args.stage == "sync_after" and str(artifact) == state["artifacts"]["implement"]["path"]:
         raise Blocked("Final sync must write a separate delivery report; preserve builder evidence.")
@@ -831,14 +837,14 @@ def main():
         sub.add_argument("--issue-key", required=True)
         sub.add_argument("--owner", required=True)
         if command == "checkpoint":
-            sub.add_argument("--stage", choices=["sync_before", "plan", "implement", "review", "sync_after", "handoff"], required=True)
+            sub.add_argument("--stage", choices=["sync_before", "plan", "implement", "review", "sync_after", "qa_check", "handoff"], required=True)
             sub.add_argument("--result-file", required=True)
         elif command in {"pause", "replan", "repair", "update"}:
             sub.add_argument("--reason", required=True)
             if command in {"pause", "repair", "replan"}:
                 sub.add_argument("--result-file", help="Save a verified incomplete child's report and owned files", required=command == "repair")
             if command == "repair":
-                sub.add_argument("--user-decision", help="The user's explicit decision allowing another review repair round")
+                sub.add_argument("--user-decision", help="The user's explicit decision allowing another review or QA repair round")
         elif command == "qa":
             sub.add_argument("--outcome", choices=["pass", "fail", "blocked"], required=True)
             sub.add_argument("--feedback", required=True)
@@ -878,29 +884,31 @@ def main():
                 else:
                     verify_artifacts(state)
                 if args.command == "repair":
-                    if state["stage"] not in {"review", "sync_after"}:
-                        raise Blocked("Repair is only applicable after review or implementation sync failed.")
-                    if state["stage"] == "review":
-                        if state.get("review_repairs", 0) >= 1 and not args.user_decision:
-                            raise Blocked("Must-fix review findings persisted after one repair round; "
+                    if state["stage"] not in {"review", "sync_after", "qa_check"}:
+                        raise Blocked("Repair is only applicable after review, implementation sync or automatic QA failed.")
+                    if state["stage"] in {"review", "qa_check"}:
+                        counter = f"{state['stage']}_repairs"
+                        if state.get(counter, 0) >= 1 and not args.user_decision:
+                            found = "Must-fix review findings" if state["stage"] == "review" else "Failed QA criteria"
+                            raise Blocked(f"{found} persisted after one repair round; "
                                           "pause and ask the user, then repair with --user-decision.")
-                        state["review_repairs"] = state.get("review_repairs", 0) + 1
+                        state[counter] = state.get(counter, 0) + 1
                     capture_pending(repo, state, args.result_file)
                     state.setdefault("repairs", []).append({"reason": args.reason, "stage": state["stage"],
                         "user_decision": args.user_decision,
-                        "artifacts": {key: state["artifacts"][key] for key in ("implement", "review", "sync_after") if key in state["artifacts"]}})
-                    for key in ("implement", "review", "sync_after", "handoff"):
+                        "artifacts": {key: state["artifacts"][key] for key in BUILT_STAGES[:-1] if key in state["artifacts"]}})
+                    for key in BUILT_STAGES:
                         state["artifacts"].pop(key, None)
                     state["stage"] = "implement"
                 elif args.command == "context":
                     output_extra = context_check(repo, state, run_dir)
                 elif args.command == "verify":
-                    if state["stage"] not in {"review", "sync_after", "handoff"}:
+                    if state["stage"] not in {"review", "sync_after", "qa_check", "handoff"}:
                         raise Blocked("Validation verification is only applicable before delivery.")
                     verify_validation(repo, state)
                 elif args.command == "checkpoint":
-                    # The reviewer is read-only: what it approved must be exactly what the builder validated.
-                    if args.stage in {"review", "handoff"}:
+                    # Reviewer and QA are read-only: what they approved must be exactly what the builder validated.
+                    if args.stage in {"review", "qa_check", "handoff"}:
                         verify_validation(repo, state)
                     checkpoint(repo, state, args)
                 elif args.command == "qa":

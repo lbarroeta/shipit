@@ -1,6 +1,6 @@
 ---
 name: qa
-description: Use when a delivered change must be checked against its acceptance criteria with recorded evidence. Runs each criterion in its own headless browser session with Playwright — one video per criterion — so the user keeps using their machine meanwhile, then proposes pass/fail for the human to confirm and posts the confirmed videos on the PR. Read-only on product code. Not for unit tests or validation (`code-implement`), and never drives the user's own browser or screen.
+description: Use when a delivered change must be checked against its acceptance criteria with recorded evidence; `run` also dispatches it automatically before delivery. Runs each criterion in its own headless browser session with Playwright — one video per criterion — so the user keeps using their machine meanwhile, then proposes pass/fail for the human to confirm and posts the confirmed videos on the PR. Read-only on product code. Not for unit tests or validation (`code-implement`), and never drives the user's own browser or screen.
 model: claude-sonnet-5-5
 metadata:
   input: issue-id-or-url
@@ -103,6 +103,30 @@ evidence and a proposed verdict; the human watches and decides.
      `gh pr comment --help` lists `--attach`. Not allowed, no PR yet, or gh too old →
      post nothing, keep the evidence local, and give the human the exact command.
      A video GitHub rejects for size is named in the report.
+
+## Inside run
+
+`run` dispatches this skill through its `run-qa` agent as the `qa_check` stage,
+after final sync and **before** delivery, so a failed criterion goes back to the
+builder in the same run instead of after the PR. Same hard rules and steps 1–6,
+with these differences:
+
+- **No PR yet.** The QA steps, environment and login come from the final delivery
+  report the coordinator passes, not from `gh` or `status`. The checkout under test
+  is the run's own; the base URL comes from the coordinator. In a card worktree a
+  local URL from the QA guide serves another checkout, so without a URL the
+  coordinator names for that worktree → not checked.
+- **Unattended: never asks.** Whatever would ask — no base URL, a non-local URL, the
+  headless browser not installed — skips the check and names the reason and the
+  exact fix; the run continues to delivery and its human QA, as before this stage.
+- **Steps 7–8 are not run.** Nothing is posted and nothing is presented to the
+  human; the coordinator shows the report after delivery, where the human confirms.
+- **Writes** the report (the *Final report* below, minus the ask) and a result JSON
+  at the coordinator's paths, per `../run/references/orchestration.md`: `completed`
+  with empty `blockers` when no criterion is `fail`, else `blocked` with one blocker
+  per failed criterion — `<AC>: expected <…>, got <…> (<video path>)` — and the
+  unchanged `files` manifest. `unclear`, `manual` and a skipped check are never
+  blockers; they stay in the report for the human.
 
 ## Final report
 
