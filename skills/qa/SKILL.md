@@ -41,8 +41,9 @@ evidence and a proposed verdict; the human watches and decides.
   screen, mouse or keyboard.
 - **A check proves its criterion or it is not a check.** Each one ends in an
   `expect` on the criterion's expected result. A criterion a browser cannot prove —
-  an email, an external system, a phone, a real payment, a visual judgment —
-  goes to `MANUAL` with the reason; it is never `pass`.
+  an email, an external system, a phone, a real payment, a visual judgment, an API
+  or a background job with no screen — goes to `MANUAL` with the reason; it is never
+  `pass`. Opening an endpoint's JSON in the browser proves nothing a tester would see.
 - **Through the app only, like a tester.** No database, console, migrations,
   seeds, fixtures, or starting and stopping servers. Data a criterion needs and the
   UI cannot create → `MANUAL` or `blocked`, with what is missing.
@@ -63,7 +64,8 @@ evidence and a proposed verdict; the human watches and decides.
 1. **Preflight.** Config present; `uv` present (missing → `blocked`, with
    `/shipit:doctor` for the install line); the tracker reachable for the issue.
 2. **Read** the criteria and QA steps (Context budget). Criteria without IDs are
-   numbered `AC1…` in the ticket's order, and the report says so. Base URL from
+   numbered `AC1…` in the ticket's order, and the report says so. No criterion a
+   browser can prove → all `manual`: skip steps 3–6 and present the report. Base URL from
    `--url`, else the QA guide's environment, else ask once. Login from the QA
    guide's "Log in as"; credentials as the hard rule says.
 3. **Reach the environment.** `curl -s -o /dev/null -w '%{http_code}' <url>`. No
@@ -73,7 +75,11 @@ evidence and a proposed verdict; the human watches and decides.
    outside every commit, kept across attempts. Copy `assets/qa-template.py` there as
    `qa.py` and edit only between its `fill` markers: one function per criterion,
    named by its ID, its docstring the criterion in the ticket's words, following the
-   QA steps that cover it. Locate by what the tester sees — `get_by_role`,
+   QA steps that cover it. The video is the evidence, so a person must be able to
+   follow it: the runner centers, outlines and rests on every element a check acts
+   on (`click`, `fill`, …) by itself; after the final `expect`, call
+   `show(<that locator>)` so the video ends on the proof, and `show()` anything
+   else the viewer must notice on the way. Locate by what the tester sees — `get_by_role`,
    `get_by_label`, `get_by_text` — not CSS classes. Each function starts from a
    fresh session, so it logs in itself.
 5. **Run it in the background:**
@@ -131,7 +137,8 @@ with these differences:
   the coordinator passes, not from `gh` or `status`. The checkout under test is the
   run's own and the base URL comes from the coordinator, which serves the app from
   that checkout (`qa.serve`) and stops it afterwards: QA itself still never starts
-  or stops a server. No URL given → not checked.
+  or stops a server. No URL given → not checked, with the coordinator's reason when
+  it gives one.
 - **Unattended: never asks.** Whatever would ask — no base URL, a non-local URL, the
   headless browser not installed — skips the check and names the reason and the
   exact fix; the run continues to delivery and its human QA, as before this stage.
