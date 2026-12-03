@@ -139,7 +139,11 @@ hand inside a linked worktree is prepared the same way. The planner always gets
    automatic round only: a Must fix that persists pauses for the user, who decides —
    another round (`repair --user-decision`), accepting the finding (re-dispatch
    review with the decision), or `replan`.
-8. **Automatic QA.** Run `verify`. Then get the app serving this checkout:
+8. **Automatic QA.** Run `verify`. Nothing for a browser to show — every acceptance
+   criterion and QA step is an API, a job, a migration or config → start no server
+   and pass no base URL, with the reason "nothing to see in a browser": the check is
+   skipped. One criterion with a screen is enough to run it; `qa` leaves the others
+   `manual`. Otherwise get the app serving this checkout:
    `qa.serve` set → `scripts/serve.py --repo <checkout> start`, whose `url` is the
    base URL; `blocked` → the check is skipped with its reason (it names the log).
    `qa.serve` null → the QA guide's URL, in the main checkout only: in a card
@@ -150,7 +154,7 @@ hand inside a linked worktree is prepared the same way. The planner always gets
    base URL, any env file the user named, and report/result paths. When it returns,
    whatever its outcome, run `serve.py --repo <checkout> stop`. Checkpoint
    `qa_check` only with empty blockers — the helper rejects it if validated files
-   changed. A skipped check (no URL, server not answering, browser not installed) is
+   changed. A skipped check (nothing to see in a browser, no URL, server not answering, browser not installed) is
    completed: carry its reason to step 11. Failed criteria → save the blocked result
    and run `repair --result-file ... --reason ...`: the builder gets each failed
    criterion's expected, actual and video path and fixes it inside the plan; review
@@ -194,7 +198,7 @@ hand inside a linked worktree is prepared the same way. The planner always gets
    result and video path, plus the PR comment with the videos when every criterion passed, for the human to
    watch and confirm. Its proposed results are
    evidence for the human, never a recorded result. That check was skipped → name its
-   reason and offer `/shipit:qa <ID>` once the environment is up. Missing environment → "Implemented; QA blocked", with the
+   reason and, unless there was nothing to see in a browser, offer `/shipit:qa <ID>` once the environment is up. Missing environment → "Implemented; QA blocked", with the
    missing prerequisite, never terminal instructions for the non-developer. Backend
    only → report what automated validation covered and any applicable non-UI checks.
    A draft PR or green tests do not mean human QA passed. Record only explicit human
