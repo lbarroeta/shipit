@@ -5,7 +5,8 @@
     "allow": ["branch", "commit", "push", "pr_body", "pr_ready", "tracker_status"]
   },
   "run": {
-    "models": {}
+    "models": {},
+    "metrics": true
   },
   "repo": {
     "name": "",

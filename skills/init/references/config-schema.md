@@ -24,6 +24,7 @@ downgraded to `null` after failing verification. `doctor` and `init` print it.
 | `generated_at` | date | Initial generation date; never used to infer human edits |
 | `handoff.allow` | string[] | Side effects `code-handoff` may perform. Absent → `["branch", "commit", "push", "pr_body", "pr_ready", "tracker_status"]`. See below |
 | `run.models` | object | Optional stage model/effort overrides by `anthropic` or `openai`. Empty/absent uses the pinned defaults in `skills/run/assets/models.json`. See below |
+| `run.metrics` | boolean | Whether `code-handoff` appends the `Run metrics` section to a coordinated run's PR body. Absent → `true`. `false` keeps token counts and times off this repository's PRs; `retro` still reads them |
 | `repo.name` | string | Basename of the git toplevel |
 | `repo.default_branch` | string | From `origin/HEAD` |
 | `repo.remote` | string | Usually `origin` |

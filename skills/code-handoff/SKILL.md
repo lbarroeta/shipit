@@ -68,7 +68,7 @@ Rules:
 
 ## Context budget
 
-- Required: `.shipit/config.json` (for `tracker` and `repo`), and the report or plan
+- Required: `.shipit/config.json` (for `tracker`, `repo` and `run.metrics`), and the report or plan
   being delivered.
 - Required: `references/tracker-adapters.md` — only the section for the configured
   adapter. It covers branch naming and PR issue-linking, which are always allowed.
@@ -200,8 +200,10 @@ Rules:
   line — never the whole report or any other section of it. No such section, no
   `## Validation` heading in it, or report headings in it (`Summary`, `Files
   Changed`, `QA Handoff`; the template's own `## QA steps` is allowed) → preflight failure: return it to the producer, publish nothing.
-- **Run metrics** — coordinated `shipit:run` only, when `pr_body` is allowed and
-  the `mcp__shipit__run_metrics` tool is available. Call it
+- **Run metrics** — coordinated `shipit:run` only, when `pr_body` is allowed,
+  `run.metrics` in `.shipit/config.json` is not `false`, and the
+  `mcp__shipit__run_metrics` tool is available. `run.metrics: false` → no section
+  and report `run metrics: skipped (run.metrics: false)`. Otherwise call it
   immediately before each body write, so its totals cover the whole run up to
   that moment, and append its output verbatim as the body's last section: total
   time, total tokens and the per-skill breakdown. Tool absent, failing or
@@ -281,7 +283,7 @@ recap of the change — a `completed` line needs no explanation:
 - Commit hash, and the files staged — plus the generated plans and graph outputs excluded.
 - Push.
 - PR url, and whether the body was created or replaced; whether it is still a draft.
-- Run metrics — coordinated runs only: `appended` or `n/a` with the reason.
+- Run metrics — coordinated runs only: `appended`, `skipped (run.metrics: false)`, or `n/a` with the reason.
 - Review thread replies and resolutions — `review` mode, one line per thread.
 - Tracker comment, and tracker status transition.
 - Worktree and preflight issues encountered.
