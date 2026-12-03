@@ -73,7 +73,11 @@ evidence and a proposed verdict; the human watches and decides.
    outside every commit, kept across attempts. Copy `assets/qa-template.py` there as
    `qa.py` and edit only between its `fill` markers: one function per criterion,
    named by its ID, its docstring the criterion in the ticket's words, following the
-   QA steps that cover it. Locate by what the tester sees — `get_by_role`,
+   QA steps that cover it. The video is the evidence, so a person must be able to
+   follow it: the runner centers, outlines and rests on every element a check acts
+   on (`click`, `fill`, …) by itself; after the final `expect`, call
+   `show(<that locator>)` so the video ends on the proof, and `show()` anything
+   else the viewer must notice on the way. Locate by what the tester sees — `get_by_role`,
    `get_by_label`, `get_by_text` — not CSS classes. Each function starts from a
    fresh session, so it logs in itself.
 5. **Run it in the background:**

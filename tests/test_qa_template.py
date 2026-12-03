@@ -16,7 +16,11 @@ CHECKS = '''
 def AC1(page):
     """Orders list shows its heading"""
     page.goto("/")
-    expect(page.get_by_role("heading", name="Orders")).to_be_visible()
+    heading = page.get_by_role("heading", name="Orders")
+    expect(heading).to_be_visible()
+    show(heading)
+    box = heading.bounding_box()
+    assert abs(box["y"] + box["height"] / 2 - SIZE["height"] / 2) < 20, box  # below the fold, now centered
 
 
 def AC2(page):
@@ -38,8 +42,8 @@ class QaTemplateTests(unittest.TestCase):
             site, out = Path(tmp, "site"), Path(tmp, "out")
             site.mkdir()
             (site / "index.html").write_text(
-                "<!doctype html><title>Orders</title><h1>Orders</h1>"
-                "<button onclick=\"document.querySelector('p').hidden=false\">Export</button><p hidden>Export ready</p>")
+                "<!doctype html><title>Orders</title><div style='height:2000px'></div><h1>Orders</h1>"
+                "<div style='height:2000px'></div><button onclick=\"document.querySelector('p').hidden=false\">Export</button><p hidden>Export ready</p>")
             server = ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(SimpleHTTPRequestHandler, directory=site))
             threading.Thread(target=server.serve_forever, daemon=True).start()
             self.addCleanup(server.server_close)
@@ -50,8 +54,10 @@ class QaTemplateTests(unittest.TestCase):
             script = Path(tmp, "qa.py")
             script.write_text(source[:source.index("\n", start) + 1] + CHECKS + "\n" + source[end:])
 
-            subprocess.run(["uv", "run", "--quiet", str(script), str(out), f"http://127.0.0.1:{server.server_port}"],
-                           check=True, capture_output=True, timeout=300)
+            run = subprocess.run(["uv", "run", "--quiet", str(script), str(out), f"http://127.0.0.1:{server.server_port}"],
+                                 check=True, capture_output=True, text=True, timeout=300)
+            for video in ("AC1.webm:", "AC2.webm:"):
+                self.assertIn(video, run.stderr)  # each recording was re-encoded smaller
 
             results = {row["ac"]: row for row in json.loads((out / "results.json").read_text())}
             self.assertEqual({ac: row["outcome"] for ac, row in results.items()},
@@ -61,6 +67,7 @@ class QaTemplateTests(unittest.TestCase):
                 self.assertGreater((out / name).stat().st_size, 0, name)
             self.assertFalse((out / "AC1.png").exists())
             self.assertEqual(sorted(p.name for p in out.glob("*.webm")), ["AC1.webm", "AC2.webm"])
+            self.assertEqual(list(out.glob("*.tmp")), [])
 
 
 if __name__ == "__main__":
