@@ -84,13 +84,13 @@ class PostEvidenceTests(unittest.TestCase):
             {"ac": "AC1", "criterion": "Orders list shows its heading", "outcome": "pass", "video": "AC1.webm"},
             {"ac": "AC2", "criterion": "Export downloads", "outcome": "unclear", "video": "AC2.webm",
              "reason": "file name not visible"},
-            {"ac": "AC4", "criterion": "Design contract has D24", "outcome": "manual", "reason": "a doc check"}])
+            {"ac": "AC4", "outcome": "manual", "reason": "a doc check"}])  # as qa-template writes MANUAL
         result = self.post()
         self.assertEqual(result["status"], "posted")
         self.assertEqual(result["attached"], ["AC1.webm", "AC2.webm"])
         body = self.gh()["comments"][0]["body"]
         self.assertIn("### AC2 — Export downloads\n\nOutcome: **unclear** — file name not visible\n\n![AC2]", body)
-        self.assertIn("### AC4 — Design contract has D24\n\nOutcome: **manual** — a doc check", body)
+        self.assertIn("### AC4\n\nOutcome: **manual** — a doc check", body)
         self.assertNotIn("Outcome: **pass**", body)
 
     def test_no_video_missing_video_or_closed_pr_posts_nothing(self):

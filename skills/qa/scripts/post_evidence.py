@@ -37,7 +37,8 @@ def find(pr, marker):
 
 def section(entry):
     """### <AC> — <criterion>, a pending outcome (and its reason) when not `pass`, then the video if any."""
-    parts = [f"### {entry['ac']} — {entry.get('criterion', '')}"]
+    # MANUAL entries carry no criterion text: the heading is then the AC alone.
+    parts = [f"### {entry['ac']}" + (f" — {entry['criterion']}" if entry.get("criterion") else "")]
     if entry.get("outcome") != "pass":
         parts.append(f"Outcome: **{entry.get('outcome')}**" + (f" — {entry['reason']}" if entry.get("reason") else ""))
     if entry.get("video"):
