@@ -185,9 +185,11 @@ hand inside a linked worktree is prepared the same way. The planner always gets
    **Publish the QA evidence.** Once `handoff` is checkpointed with a PR URL and
    the `qa_check` result has an `attempt` folder, dispatch `run-qa` again (route
    `qa_check`, same skill path) in its *Inside run* publish mode with that folder and
-   the PR URL. Not a checkpoint: wait, and carry its `comment_url` or blocked reason
-   to step 11. A blocked publish never blocks QA; name what is missing. No PR, or
-   no attempt → nothing to publish.
+   the PR URL, whatever its criteria's outcomes: a `manual`, `unclear` or `fail`
+   criterion is posted as pending, never a reason to hold the videos back. Not a
+   checkpoint: wait, and carry its `comment_url` or blocked reason
+   to step 11. A blocked publish never blocks QA; name what is missing. No PR, no
+   attempt, or no criterion with a video → nothing to publish.
 11. **Human QA.** Present what changed, where to test, plain-language steps with
    expected results, and what remains, including pending product-doc patches. The steps are the `qa_guide.steps` returned
    by the `handoff` checkpoint, copied verbatim: the QA sections of the
@@ -195,7 +197,7 @@ hand inside a linked worktree is prepared the same way. The planner always gets
    `qa_guide.report`; still none → report the missing QA guide as a gap. Never
    re-run sync, planning, building or delivery to regenerate QA steps. Reachable environment/account/setup available
    → "Ready for QA", with the `qa_check` report from step 8: each criterion's proposed
-   result and video path, plus the PR comment with the videos when every criterion passed, for the human to
+   result and video path, plus the PR comment with the videos (pending criteria listed with their outcome), for the human to
    watch and confirm. Its proposed results are
    evidence for the human, never a recorded result. That check was skipped → name its
    reason and, unless there was nothing to see in a browser, offer `/shipit:qa <ID>` once the environment is up. Missing environment → "Implemented; QA blocked", with the
