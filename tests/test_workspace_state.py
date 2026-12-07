@@ -58,15 +58,15 @@ class WorkspaceStateTests(unittest.TestCase):
         self.init()
         return self.call("feature", "create", "--slug", "book", "--file", str(path))
 
-    def run_state(self, repo, key, stage):
+    def run_state(self, repo, key, stage, **extra):
         common = Path(self.git(repo, "rev-parse", "--path-format=absolute", "--git-common-dir"))
         name = hashlib.sha256(json.dumps(key, sort_keys=True).encode()).hexdigest()
         (common / "shipit/runs" / name).mkdir(parents=True)
-        (common / "shipit/runs" / name / "state.json").write_text(json.dumps({"issue_key": key, "stage": stage}))
+        (common / "shipit/runs" / name / "state.json").write_text(json.dumps({"issue_key": key, "stage": stage, **extra}))
 
-    def record_outcome(self, task):
+    def record_outcome(self, task, **extra):
         outcome = self.root.parent / "outcome.json"
-        outcome.write_text(json.dumps({"sha": "abc", "pr": "u"}))
+        outcome.write_text(json.dumps({"sha": "abc", "pr": "u", **extra}))
         self.call("feature", "set-outcome", "--slug", "book", "--task", task, "--outcome-file", str(outcome))
 
     def lint(self, text, repo="frontend", success=True):
@@ -135,6 +135,29 @@ class WorkspaceStateTests(unittest.TestCase):
         self.assertEqual((rows["B1"]["action"], rows["F1"]["action"], rows["F1"]["unmet"]), ("collect-outcome", "wait", ["B1"]))
         self.record_outcome("B1")
         self.assertEqual(self.call("next", "--feature", "book")["tasks"][1]["action"], "create-ticket")
+
+    def test_an_outcome_of_an_older_delivery_is_collected_again(self):
+        self.feature()
+        self.run_state("backend", API_KEY, "qa", validated_tree="t1")
+        self.record_outcome("B1", revision="t1")
+        rows = {r["id"]: r for r in self.call("next", "--feature", "book")["tasks"]}
+        self.assertEqual((rows["B1"]["action"], rows["F1"]["action"]), ("delivered", "create-ticket"))
+        self.record_outcome("B1", revision="t0")  # the run was repaired since: stale
+        rows = {r["id"]: r for r in self.call("next", "--feature", "book")["tasks"]}
+        self.assertEqual((rows["B1"]["action"], rows["F1"]["action"]), ("collect-outcome", "wait"))
+        self.record_outcome("B1")  # no revision recorded while the run has one: also stale
+        self.assertEqual(self.call("next", "--feature", "book")["tasks"][0]["action"], "collect-outcome")
+
+    def test_feature_create_needs_string_ids_and_valid_outcomes(self):
+        self.init()
+        path = self.root.parent / "v.json"
+        for tasks in ([{"id": 1, "repo": "backend"}], [{"id": "", "repo": "backend"}],
+                      [{"id": "B1", "repo": "backend", "outcome": {"provides": ["POST /bookings"]}}],
+                      [{"id": "B1", "repo": "backend", "outcome": {"sha": "a", "pr": "u", "revision": ""}}]):
+            path.write_text(json.dumps({"tasks": tasks}))
+            self.call("feature", "create", "--slug", "v", "--file", str(path), success=False)
+        path.write_text(json.dumps({"tasks": [{"id": "B1", "repo": "backend", "outcome": {"sha": "a", "pr": "u"}}]}))
+        self.call("feature", "create", "--slug", "v", "--file", str(path))
 
     def test_feature_stores_need_and_requirements_as_non_empty_strings(self):
         tasks = [{"id": "B1", "repo": "backend", "requirement": "Expose slots"}]

@@ -27,7 +27,7 @@ product docs, never the workspace PRD.
    with types, every error code and its meaning, auth, headers and env vars. A PROVIDES
    spec is what this repo must expose; a CONSUMES spec is what it may rely on.
 3. **Consume the real outcome.** When the upstream task is delivered, CONSUMES is written
-   from its outcome (`provides[]`, `env[]`, the contract diff), not from the plan. Where
+   from its current outcome (`provides[]`, `env[]`, the contract diff), not from the plan. Where
    they differ, the outcome wins and the contract drift is reported to the user.
 4. **Acceptance is local.** Every criterion and QA scenario runs in this repo, against a
    stub, a fixture or the configured URL. "Works with the real API" is not a criterion

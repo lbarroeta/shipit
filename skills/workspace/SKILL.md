@@ -145,8 +145,11 @@ For a task whose turn has come, in the child's own context:
 3. Run `../task-create/SKILL.md --dry-run` as in *Working in a child*: it writes the draft
    in the child's `<paths.tasks>`, its `language.task`, and stops before `task-handoff`.
    Lint that file (`ws lint --root <parent> --repo <child> --file <child>/<paths.tasks>/<draft>`)
-   and fix a block there. Only when lint passes, run `../task-handoff/SKILL.md` if that
-   child allows `issue_create`; otherwise the user publishes the draft.
+   and fix a block there. Only when lint passes, show the linted final draft and obtain
+   the user's explicit approval for it (an earlier explicit authorization counts only if
+   it covers exactly this draft: `--dry-run` skipped `task-create`'s own question, and
+   `task-handoff` never asks). Then run `../task-handoff/SKILL.md` if that child allows
+   `issue_create`; otherwise the user publishes the draft.
 4. Record the result: `ws feature set-draft`, or `ws feature set-issue --issue <key>
    --issue-id <ENG-41>`. `<key>` is the canonical key `run` writes to its task file
    (`../run/references/orchestration.md § Task snapshot`: `github-issues:owner/repo:N`,
@@ -163,7 +166,9 @@ child's `state.json`; nothing lives only in the conversation.
    `create-ticket`, `publish-ticket`, `run`, `wait`, `collect-outcome` or `delivered`.
    `collect-outcome`: the run reached `qa` but no outcome is stored (interrupted
    session). Build and store it as in step 5 from the delivered run; downstream stays
-   `wait` until then.
+   `wait` until then. The same action returns when the stored outcome's `revision` is
+   not the run's current `validated_tree` (a QA repair or replan delivered again);
+   rebuild the outcome and dependents keep waiting until it is refreshed.
 2. `create-ticket` / `publish-ticket` → *Creating a child ticket*, translating the task's
    `requirement`, the feature `need` and the real outcomes of its dependencies.
 3. `run` → follow `../run/SKILL.md` for that issue with `--repo <child>`: every helper call
@@ -174,11 +179,16 @@ child's `state.json`; nothing lives only in the conversation.
    `code-review` and `code-handoff` directly in that child — the manual mode below.
 5. After each run, build the **outcome** and store it with `ws feature set-outcome`:
    - `python3 <plugin>/skills/run/scripts/run_state.py --repo <child> status --issue-key <K>` → stage,
-     artifacts, branch, `base_sha`.
+     artifacts, branch, `base_sha`, `validated_tree`.
    - The plan's `Files` table and `gh -R <child's origin> pr view` for the PR and its state.
    - `git -C <child> diff <base_sha>..<branch> -- <contracts>` for what the contract
      files really changed.
-   - Result: `{sha, pr, provides[], env[], evidence[]}`.
+   - Result: `{sha, pr, revision, provides[], env[], evidence[]}`; `revision` is the run
+     state's `validated_tree` (no run state, as in manual mode: omit it).
+   QA feedback on a task already `delivered`, whatever its dependents' gate, goes through the child's
+   normal QA flow: resume that child's run with the feedback (`../run/SKILL.md` QA
+   handling, `--repo <child>`). When it reaches `qa` or `done` again, rebuild the outcome,
+   then re-run `ws next`. The hub never records `done` itself.
 6. Gate open → translate the outcome into the dependent task's requirement, lint, create,
    run. Gate not met → report which dependency it waits for and why.
 7. **Drift at merge.** When an upstream PR merges, compare its contract diff with the
@@ -209,9 +219,9 @@ Name the next action per feature in one line. A child that cannot be read shows 
 
 `run` is not available in OpenCode and is blocked by adapter `none`. The hub then drives
 the child's skills itself, in order, as in *Working in a child*: `task-create --dry-run` (local draft, linted
-per *Creating a child ticket* step 3), `code-plan`, `code-implement`, `code-review`, `code-handoff`. The outcome is read from
+per *Creating a child ticket* step 3, including the explicit approval before `task-handoff`), `code-plan`, `code-implement`, `code-review`, `code-handoff`. The outcome is read from
 the child's plan, report and PR the same way. With no run state,
-`feature set-outcome` after `code-handoff` opened the PR counts as the `qa` gate; add
+`feature set-outcome` (no `revision`: a later change is not detected, re-run it yourself) after `code-handoff` opened the PR counts as the `qa` gate; add
 `"qa_passed": true` to the outcome file once human QA passed for a `done` gate. There
 is no canonical key then, so a `publish-ticket` row means "drive the manual chain"; so does a `run` row
 (`code-plan` … `code-handoff` in that child).

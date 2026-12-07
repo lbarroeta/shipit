@@ -157,6 +157,19 @@ def require_key(issue):
         raise Blocked(f"Issue must be the canonical key `<adapter>:<workspace>:<id>`, adapter one of {ADAPTERS}: {issue!r}.")
 
 
+def check_outcome(outcome):
+    if not isinstance(outcome, dict):
+        raise Blocked("Outcome must be an object.")
+    for key in ("sha", "pr"):
+        if not isinstance(outcome.get(key), str) or not outcome[key]:
+            raise Blocked(f"Outcome needs a non-empty {key}.")
+    if "qa_passed" in outcome and not isinstance(outcome["qa_passed"], bool):
+        raise Blocked("Outcome qa_passed must be true or false.")
+    # The run's `validated_tree` when it delivered; `next` asks for a new outcome once the run moves past it.
+    if "revision" in outcome and (not isinstance(outcome["revision"], str) or not outcome["revision"]):
+        raise Blocked("Outcome revision must be a non-empty string.")
+
+
 def validate_feature(root, feature):
     source = feature.get("source", {})
     texts = [source.get("issue"), source.get("issue_id")] if isinstance(source, dict) else []
@@ -180,9 +193,11 @@ def validate_feature(root, feature):
     if not all(isinstance(t, dict) and isinstance(t.get("depends_on", []), list) for t in tasks):
         raise Blocked("Each task must be an object and depends_on a list.")
     ids = [t.get("id") for t in tasks]
-    if len(set(ids)) != len(ids) or not all(ids):
-        raise Blocked("Task ids must be unique and non-empty.")
+    if not all(isinstance(i, str) and i for i in ids) or len(set(ids)) != len(ids):
+        raise Blocked("Task ids must be unique, non-empty strings.")
     for task in tasks:
+        if task.get("outcome") is not None:
+            check_outcome(task["outcome"])
         if task.get("issue") is not None:
             require_key(task["issue"])
         if task.get("repo") not in names:
@@ -234,26 +249,22 @@ def feature(root, args):
         task["draft"] = args.draft
     else:
         outcome = read_json(args.outcome_file)
-        for key in ("sha", "pr"):
-            if not isinstance(outcome.get(key), str) or not outcome[key]:
-                raise Blocked(f"Outcome needs a non-empty {key}.")
-        if "qa_passed" in outcome and not isinstance(outcome["qa_passed"], bool):
-            raise Blocked("Outcome qa_passed must be true or false.")
+        check_outcome(outcome)
         task["outcome"] = {"provides": [], "env": [], "evidence": [], **outcome}
     write_json(path, value)
     return {"status": "updated", "task": task}
 
 
-def run_stage(repo, issue):
-    """Stage of the run for `issue` in `repo`, read from the repo's shared run state; None if no run."""
+def run_state(repo, issue):
+    """The run's state.json for `issue` in `repo` (the repo's shared run state); {} if no run."""
     common = git_ok(repo, "rev-parse", "--path-format=absolute", "--git-common-dir")
     if not issue or not common:
-        return None
+        return {}
     state = Path(common) / "shipit/runs" / hashlib.sha256(json.dumps(issue, sort_keys=True).encode()).hexdigest() / "state.json"
     try:
-        return json.loads(state.read_text()).get("stage")
+        return json.loads(state.read_text())
     except (OSError, ValueError):
-        return None
+        return {}
 
 
 def reached(stage, gate):
@@ -267,21 +278,25 @@ def next_actions(root, slug):
         try:
             path = repo_path(root, t["repo"])
         except Blocked:
-            t["stage"] = "?"  # repo left the manifest: this row is blocked, the others still read
+            t["stage"], t["fresh"] = "?", False  # repo left the manifest: this row is blocked, the others still read
             continue
         # No run state (manual mode): a recorded outcome means its PR is open (qa gate), or human QA passed (`qa_passed: true`, done gate).
-        t["stage"] = run_stage(path, t.get("issue")) or (
+        run = run_state(path, t.get("issue"))
+        t["stage"] = run.get("stage") or (
             None if not t.get("outcome") else "done" if t["outcome"].get("qa_passed") is True else "qa")
+        # An outcome of an older delivery (QA repair, replan) is as good as none. Manual mode has no run revision.
+        revision = run.get("validated_tree")
+        t["fresh"] = bool(t.get("outcome")) and (not revision or t["outcome"].get("revision") == revision)
     rows = []
     for t in tasks.values():
         # Downstream is written from the real outcome, so a dependency counts only once it is recorded.
         unmet = [d for d in t.get("depends_on", [])
-                 if not (reached(tasks[d]["stage"], t.get("gate", "qa")) and tasks[d].get("outcome"))]
+                 if not (reached(tasks[d]["stage"], t.get("gate", "qa")) and tasks[d]["fresh"])]
         if t["stage"] == "?":
             action = "blocked"
         elif t["stage"] and reached(t["stage"], "qa"):
             # A run that reached qa without a recorded outcome (interrupted session) must be collected first.
-            action = "delivered" if t.get("outcome") else "collect-outcome"
+            action = "delivered" if t["fresh"] else "collect-outcome"
         elif unmet:
             action = "wait"
         elif t.get("issue"):
