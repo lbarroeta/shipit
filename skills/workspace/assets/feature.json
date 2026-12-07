@@ -1,5 +1,6 @@
 {
-  "source": { "mode": "split", "issue": null },
+  "source": { "mode": "need", "issue": null },
+  "need": "<the confirmed need: replace>",
   "contract": "<the agreed spec: routes, payloads, error codes, auth, env vars>",
   "tasks": [
     {
@@ -9,6 +10,7 @@
       "draft": null,
       "depends_on": [],
       "gate": "qa",
+      "requirement": "<this task's scope and acceptance criteria: replace>",
       "outcome": null
     },
     {
@@ -18,6 +20,7 @@
       "draft": null,
       "depends_on": ["B1"],
       "gate": "qa",
+      "requirement": "<this task's scope and acceptance criteria: replace>",
       "outcome": null
     }
   ]

@@ -161,8 +161,18 @@ def validate_feature(root, feature):
     source = feature.get("source", {})
     texts = [source.get("issue"), source.get("issue_id")] if isinstance(source, dict) else []
     texts += [t.get("issue_id") for t in feature.get("tasks") or [] if isinstance(t, dict)]
+    # Hub-only record for just-in-time tickets: the confirmed need and each task's own scope.
+    texts += [feature.get("need")] + [t.get("requirement") for t in feature.get("tasks") or [] if isinstance(t, dict)]
     if not isinstance(source, dict) or any(v is not None and (not isinstance(v, str) or not v) for v in texts):
-        raise Blocked("source must be an object; issue and issue_id values must be non-empty strings.")
+        raise Blocked("source must be an object; issue, issue_id, need and requirement values must be non-empty strings.")
+    mode = source.get("mode")
+    stored = [("need", feature.get("need"))] + [(f"task {t.get('id')} requirement", t.get("requirement"))
+                                               for t in feature.get("tasks") or [] if isinstance(t, dict)]
+    required = [k for k, v in stored if not v and (k == "need" and mode == "need" or k != "need" and mode in ("need", "split"))]
+    # A `<...>` value is the untouched feature.json template.
+    placeholders = [k for k, v in stored if isinstance(v, str) and v.startswith("<")]
+    if required or placeholders:
+        raise Blocked(f"Mode {mode} needs real text for {required}; replace template placeholders {placeholders}.")
     names = {r["name"] for r in manifest(root)["repos"]}
     tasks = feature.get("tasks")
     if not isinstance(tasks, list) or not tasks:
@@ -264,11 +274,14 @@ def next_actions(root, slug):
             None if not t.get("outcome") else "done" if t["outcome"].get("qa_passed") is True else "qa")
     rows = []
     for t in tasks.values():
-        unmet = [d for d in t.get("depends_on", []) if not reached(tasks[d]["stage"], t.get("gate", "qa"))]
+        # Downstream is written from the real outcome, so a dependency counts only once it is recorded.
+        unmet = [d for d in t.get("depends_on", [])
+                 if not (reached(tasks[d]["stage"], t.get("gate", "qa")) and tasks[d].get("outcome"))]
         if t["stage"] == "?":
             action = "blocked"
         elif t["stage"] and reached(t["stage"], "qa"):
-            action = "delivered"
+            # A run that reached qa without a recorded outcome (interrupted session) must be collected first.
+            action = "delivered" if t.get("outcome") else "collect-outcome"
         elif unmet:
             action = "wait"
         elif t.get("issue"):
@@ -297,6 +310,8 @@ def sibling_terms(root, repo, plan=None):
         slug, _, number = key.split(":", 1)[-1].rpartition(":")
         if slug and number:
             block += [("issue key", f"{slug}#{number}"), ("issue key", f"{slug}/issues/{number}")]
+            if "/" in slug:
+                block.append(("issue key", f"{slug}:{number}"))  # adapter-free form
     block.append(("parent path", str(Path(root).resolve())))
     for entry in entries:
         if entry["name"] == repo:
@@ -311,9 +326,11 @@ def sibling_terms(root, repo, plan=None):
     return block, warn
 
 
-def names(term, line):
-    """`term` as a whole token: `acme/api` is not found in `acme/api-web`, `../api` not in `../api-client`; a URL ending in the term is found."""
-    return re.search(rf"(?<![\w.-]){re.escape(term)}(?![\w-])", line, re.I)
+def names(term, line, dots=False):
+    """`term` as a whole token: `acme/api` is not found in `acme/api-web`, `../api` not in `../api-client`; a URL ending in the term is found.
+    `dots`: repo names and paths also continue over `.web` (not `.git`); issue keys never do, so `ENG-41.x` is found."""
+    end = r"(?![\w-]|\.(?!git\b)\w)" if dots else r"(?![\w-])"
+    return re.search(rf"(?<![\w.-]){re.escape(term)}{end}", line, re.I)
 
 
 def lint(root, args):
@@ -323,10 +340,10 @@ def lint(root, args):
     blocked, warnings = [], []
     for number, line in enumerate(text.splitlines(), 1):
         for rule, term in block:
-            if names(term, line):
+            if names(term, line, rule != "issue key" and rule != "parent path"):
                 blocked.append({"rule": rule, "match": term, "line": number})
         for name in warn:
-            if names(name, line):
+            if names(name, line, True):
                 warnings.append({"rule": "bare sibling name", "match": name, "line": number})
     if blocked:
         return {"status": "blocked", "reason": "Draft names the other side of the workspace.",

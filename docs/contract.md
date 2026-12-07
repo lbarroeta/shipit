@@ -153,7 +153,7 @@ child keeps its own `.shipit/` contract and never learns of the others.
 | Path | Content |
 | --- | --- |
 | `.shipit-workspace/workspace.json` | Name, output languages, the child repos, the contract files each exposes and what each consumes |
-| `.shipit-workspace/features/<slug>.json` | Tasks per repo, their dependencies and gate, the agreed contract, and each delivered outcome |
+| `.shipit-workspace/features/<slug>.json` | The confirmed need, tasks per repo (dependencies, gate, own requirement), the agreed contract, and each delivered outcome |
 | `.shipit-workspace/product/{prd,mvp}.md` | Workspace-level PRD and MVP, written by `product-discovery` and `product-mvp-cut` when run in the parent; only the hub reads them |
 
 Only the hub writes there. A child's ticket names the other side by role, never by

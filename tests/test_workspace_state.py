@@ -50,8 +50,8 @@ class WorkspaceStateTests(unittest.TestCase):
         return self.call("init", "--language", "es", "--consumes", "frontend=backend")
 
     def feature(self, **overrides):
-        tasks = [{"id": "B1", "repo": "backend", "issue": API_KEY},
-                 {"id": "F1", "repo": "frontend", "depends_on": ["B1"]}]
+        tasks = [{"id": "B1", "repo": "backend", "issue": API_KEY, "requirement": "r"},
+                 {"id": "F1", "repo": "frontend", "depends_on": ["B1"], "requirement": "r"}]
         path = self.root.parent / "feature.json"
         path.write_text(json.dumps({"source": {"mode": "split", "issue": PARENT_KEY}, "contract": "c",
                                     "tasks": tasks, **overrides}))
@@ -63,6 +63,11 @@ class WorkspaceStateTests(unittest.TestCase):
         name = hashlib.sha256(json.dumps(key, sort_keys=True).encode()).hexdigest()
         (common / "shipit/runs" / name).mkdir(parents=True)
         (common / "shipit/runs" / name / "state.json").write_text(json.dumps({"issue_key": key, "stage": stage}))
+
+    def record_outcome(self, task):
+        outcome = self.root.parent / "outcome.json"
+        outcome.write_text(json.dumps({"sha": "abc", "pr": "u"}))
+        self.call("feature", "set-outcome", "--slug", "book", "--task", task, "--outcome-file", str(outcome))
 
     def lint(self, text, repo="frontend", success=True):
         draft = self.root.parent / "draft.md"
@@ -115,12 +120,54 @@ class WorkspaceStateTests(unittest.TestCase):
     def test_next_opens_downstream_at_qa_and_publishes_after_a_draft(self):
         self.feature()
         self.run_state("backend", API_KEY, "qa")
+        self.record_outcome("B1")
         rows = {r["id"]: r for r in self.call("next", "--feature", "book")["tasks"]}
         self.assertEqual((rows["B1"]["action"], rows["F1"]["action"]), ("delivered", "create-ticket"))
         self.call("feature", "set-draft", "--slug", "book", "--task", "F1", "--draft", "draft.md")
         self.assertEqual(self.call("next", "--feature", "book")["tasks"][1]["action"], "publish-ticket")
         self.call("feature", "set-issue", "--slug", "book", "--task", "F1", "--issue", "github-issues:acme/web:3")
         self.assertEqual(self.call("next", "--feature", "book")["tasks"][1]["action"], "run")
+
+    def test_a_delivered_run_without_an_outcome_is_collected_before_downstream_opens(self):
+        self.feature()
+        self.run_state("backend", API_KEY, "qa")
+        rows = {r["id"]: r for r in self.call("next", "--feature", "book")["tasks"]}
+        self.assertEqual((rows["B1"]["action"], rows["F1"]["action"], rows["F1"]["unmet"]), ("collect-outcome", "wait", ["B1"]))
+        self.record_outcome("B1")
+        self.assertEqual(self.call("next", "--feature", "book")["tasks"][1]["action"], "create-ticket")
+
+    def test_feature_stores_need_and_requirements_as_non_empty_strings(self):
+        tasks = [{"id": "B1", "repo": "backend", "requirement": "Expose slots"}]
+        path = self.root.parent / "n.json"
+        self.init()
+        for slug, extra, success in (("a", {"need": "Book a slot"}, True), ("b", {"need": ""}, False), ("c", {"need": 3}, False)):
+            path.write_text(json.dumps({"source": {"mode": "need"}, "tasks": tasks, **extra}))
+            self.call("feature", "create", "--slug", slug, "--file", str(path), success=success)
+        path.write_text(json.dumps({"tasks": [{"id": "B1", "repo": "backend", "requirement": ""}]}))
+        self.call("feature", "create", "--slug", "r", "--file", str(path), success=False)
+        # `need` mode needs the need; `need` and `split` need every requirement; `tickets` may omit both.
+        for slug, mode, body, success in (
+                ("d", "need", {"tasks": tasks}, False), ("e", "split", {"tasks": [{"id": "B1", "repo": "backend"}]}, False),
+                ("f", "tickets", {"tasks": [{"id": "B1", "repo": "backend"}]}, True)):
+            path.write_text(json.dumps({"source": {"mode": mode}, **body}))
+            self.call("feature", "create", "--slug", slug, "--file", str(path), success=success)
+        # The shipped template, untouched, is rejected.
+        template = Path(__file__).resolve().parents[1] / "skills/workspace/assets/feature.json"
+        self.call("feature", "create", "--slug", "t", "--file", str(template), success=False)
+
+    def test_lint_blocks_the_adapter_free_parent_key_and_dotted_names_are_whole_tokens(self):
+        self.feature(source={"mode": "split", "issue": "github-issues:acme/product:7"})
+        self.assertIn("issue key", [b["rule"] for b in self.lint("See acme/product:7", success=False)["blocked"]])
+        self.repo("api")
+        self.repo("api.web")
+        self.git("api", "remote", "add", "origin", "git@github.com:acme/api.git")
+        self.git("api.web", "remote", "add", "origin", "git@github.com:acme/api.web.git")
+        self.call("init", "--language", "en")
+        ok = self.lint("Closes acme/api.web#3 and edits ../api.web/client.py. Clone acme/api.web.git", repo="api.web")
+        self.assertEqual(ok["status"], "ok")
+        self.call("feature", "set-issue", "--slug", "book", "--task", "B1", "--issue", API_KEY, "--issue-id", "ENG-41")
+        for text in ("Fixes ENG-41.x", "Calls acme/api#3.", "Edit ../api/x", "https://github.com/acme/api.git"):
+            self.lint(text, repo="api.web", success=False)
 
     def test_a_recorded_outcome_opens_the_gate_without_run_state(self):
         self.feature()
@@ -198,6 +245,7 @@ class WorkspaceStateTests(unittest.TestCase):
         self.call("init", "--language", "plan=es,task", success=False)
         self.call("init", "--language", "plan=es,foo=en", success=False)
         self.call("init", "--language", "plan=es,task=en,plan=fr", success=False)
+        self.call("init", "--language", "plan=es,pr=en,code=en", success=False)  # the hub passes only plan/task
         self.feature()
         outcome = self.root.parent / "o.json"
         outcome.write_text(json.dumps({"sha": "a", "pr": "u", "qa_passed": "no"}))

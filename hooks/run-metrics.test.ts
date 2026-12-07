@@ -164,3 +164,47 @@ test('counts a run of a child repo when the session sits in a non-git workspace 
   const r = await $.tool.call({ tool: 'mcp__shipit__run_metrics' })
   expect(String((r as { result: unknown }).result)).toContain('42 tokens')
 })
+
+test('notices a workspace manifest rewritten in the same session', async ($, on) => {
+  mock.clock(on)
+  mock.store(on, {})
+  const owner = 'b'.repeat(32)
+  let repos = '[{"path":"backend"}]'
+  let locked = false
+  on('process.run', (_, e) => e.argv[1] === '-C'
+    ? { value: { exitCode: 0, stdout: `${e.argv[2]}\n${e.argv[2]}/.git\nfeat/x\n`, stderr: '' } }
+    : { value: { exitCode: 128, stdout: '', stderr: 'fatal: not a git repository' } })
+  on('fs.list', (_, e) => ({
+    value: locked && e.path === '/shop/frontend/.git/shipit/locks'
+      ? [{ name: 'checkout-1.json', kind: 'file' as const, size: 1, mtimeMs: 0, isLink: false }] : [],
+  }))
+  on('fs.read', (_, e) => ({
+    value: e.path.endsWith('workspace.json') ? `{"repos":${repos}}` : `{"owner": "${owner}", "repo": "/shop/frontend"}`,
+  }))
+  on('tool.call', (_, e) => {
+    if (!('command' in e) || !e.command.includes('run_state.py')) return { result: {} }
+    locked = true
+    return { result: { stdout: `{"owner": "${owner}"}`, stderr: '' } }
+  })
+  on('turn.step', async function* (_, e) {
+    return { turnId: e.turnId, index: e.index, answer: '', toolUses: [], stopReason: 'end_turn',
+      usage: { input_tokens: 40, output_tokens: 2, cache_read_input_tokens: 0, cache_creation_input_tokens: 0, model: 'm' } }
+  })
+  on('turn.complete', (_, e) => ({ text: e.answer }))
+  on('session.start', (_, e) => ({ cwd: e.cwd }))
+  on('tool.register', () => ({ value: {} }))
+  on('session.id', () => ({ value: 's2' }))
+  await $.session.start({ cwd: '/shop', surface: 'terminal', isInteractive: true })
+
+  const step = async () => {
+    const s = $.turn.step({ turnId: 't', index: 0, model: 'm', messageCount: 1 })
+    for await (const _ of s);
+    await s.result
+  }
+  await step() // scans the manifest with only `backend`
+  repos = '[{"path":"backend"},{"path":"frontend"}]' // `workspace init` retried the skipped child
+  await $.tool.call({ tool: 'Bash', command: 'python3 skills/run/scripts/run_state.py --repo /shop/frontend begin' })
+  await step()
+  const r = await $.tool.call({ tool: 'mcp__shipit__run_metrics' })
+  expect(String((r as { result: unknown }).result)).toContain('42 tokens')
+})

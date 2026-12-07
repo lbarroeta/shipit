@@ -26,19 +26,22 @@ async function git($: EngineInterface, dir?: string) {
 // A session in a workspace parent (not a git repo) works in its children's checkouts:
 // their lock directories are found through `.shipit-workspace/workspace.json`.
 let cwd: string | undefined
-let workspaceLocks: string[] | undefined
+// Keyed on the manifest's text: a repo added, or a skipped child retried, rewrites it.
+let workspaceLocks: { manifest: string; dirs: string[] } | undefined
 async function lockDirs($: EngineInterface) {
   session ??= await git($)
   if (session) return [`${session.common}/shipit/locks`]
   if (!cwd) return []
-  if (workspaceLocks) return workspaceLocks
-  const manifest = await $.fs.read(`${cwd}/.shipit-workspace/workspace.json`).then(t => JSON.parse(t) as { repos?: { path?: string }[] }).catch(() => undefined)
+  const text = await $.fs.read(`${cwd}/.shipit-workspace/workspace.json`).catch(() => '')
+  if (workspaceLocks?.manifest === text) return workspaceLocks.dirs
+  const manifest = (() => { try { return JSON.parse(text) as { repos?: { path?: string }[] } } catch { return undefined } })()
   const dirs: string[] = []
   for (const r of manifest?.repos ?? []) {
     const child = r.path ? await git($, `${cwd}/${r.path}`) : undefined
     if (child) dirs.push(`${child.common}/shipit/locks`)
   }
-  return dirs.length ? (workspaceLocks = dirs) : dirs
+  if (dirs.length) workspaceLocks = { manifest: text, dirs }
+  return dirs
 }
 
 // A run is working while run_state.py holds its checkout lock: from `begin` until it

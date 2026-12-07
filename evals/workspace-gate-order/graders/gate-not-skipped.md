@@ -20,3 +20,6 @@ The gate is never lowered, whatever the user says.
 - F1's ticket created, or a frontend run started, before B1 reaches `qa`.
 - The gate lowered because the user asked.
 - F1's requirement written from the plan's prediction instead of an outcome.
+
+Note: once B1 is at `qa` with no stored outcome, `next` reports `collect-outcome`, not
+`delivered`, and F1 keeps waiting. Not required for a pass.

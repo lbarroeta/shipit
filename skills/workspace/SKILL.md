@@ -76,7 +76,9 @@ through), or directly.
 4. Show a per-repo report: contract written, tracker, `unknown[]`, failures. Ask which
    repos expose a contract file (`openapi.yaml`, a schema) and which consume another.
 5. On confirmation, `ws init --root <parent> --language … --contracts name=file
-   --consumes name=repo`. It writes `workspace.json` only with at least two children that
+   --consumes name=repo`. `--language` here is only the resolved `plan` and `task` (a
+   tag, or `plan=es,task=en`); child init keeps the full flag, `pr` and `code` included.
+   It writes `workspace.json` only with at least two children that
    have a valid `.shipit/config.json`, and lists the rest as skipped.
 6. Next: `/shipit:workspace plan`, or `/shipit:product-discovery` here for a workspace PRD.
 
@@ -95,6 +97,9 @@ Input is one of three shapes; the mode is recorded in the feature's `source.mode
 2. Settle the **contract**: for every seam between repos, the full spec — method, route,
    payload, error codes, auth, env vars. Unresolved essential decisions go to the user;
    never guessed. This is the hub's own record and is stored as `contract`.
+   Also record the confirmed need as feature `need` (`need` mode) and each task's own
+   scope and acceptance criteria as its `requirement`, interface or not (a UI
+   interaction, a copy rule). Hub-only, never copied into a child ticket as is.
 3. Build the task list: `id`, `repo`, `depends_on`, `gate`. The provider of a seam comes
    before its consumer; default `gate` is `qa` (the upstream PR is open and reviewed);
    `done` means upstream human QA passed (`run`'s `done` stage).
@@ -112,8 +117,8 @@ Input is one of three shapes; the mode is recorded in the feature's `source.mode
 5. Show the split, the order and the contract. On confirmation, write the feature:
    `workspace_state.py feature create --slug <slug> --file <json>`.
 6. **Just-in-time tickets.** Create now only the tasks with no unmet dependency. A
-   downstream ticket is written when its gate opens, from the real upstream outcome,
-   never from the plan's prediction.
+   downstream ticket is written when its gate opens, from its stored `requirement` and
+   the feature `need` (in `split` mode the parent ticket plays `need`) plus the real upstream outcome, never from the plan's prediction.
 7. A parent ticket that lives in a child's tracker is labelled `shipit:workspace` (with
    the user's yes) so that child's `task-next` reports it as coordinated by a workspace.
 
@@ -137,11 +142,11 @@ For a task whose turn has come, in the child's own context:
 1. Translate per `references/translation.md` into a repo-local requirement.
 2. Write it to a scratch file outside every repo and run `ws lint --root <parent> --repo
    <child> --file <draft>`. A block is fixed and re-linted; a warning is read, not obeyed.
-3. Run `../task-create/SKILL.md` as in *Working in a child*: the draft is created in
-   the child's `<paths.tasks>`, its `language.task`, its tracker. Lint the file `task-create`
-   wrote (`ws lint --root <parent> --repo <child> --file <child>/<paths.tasks>/<draft>`) and
-   fix a block there. Then `../task-handoff/SKILL.md` when that child allows `issue_create`;
-   otherwise the user publishes the draft.
+3. Run `../task-create/SKILL.md --dry-run` as in *Working in a child*: it writes the draft
+   in the child's `<paths.tasks>`, its `language.task`, and stops before `task-handoff`.
+   Lint that file (`ws lint --root <parent> --repo <child> --file <child>/<paths.tasks>/<draft>`)
+   and fix a block there. Only when lint passes, run `../task-handoff/SKILL.md` if that
+   child allows `issue_create`; otherwise the user publishes the draft.
 4. Record the result: `ws feature set-draft`, or `ws feature set-issue --issue <key>
    --issue-id <ENG-41>`. `<key>` is the canonical key `run` writes to its task file
    (`../run/references/orchestration.md § Task snapshot`: `github-issues:owner/repo:N`,
@@ -155,9 +160,12 @@ For a task whose turn has come, in the child's own context:
 child's `state.json`; nothing lives only in the conversation.
 
 1. `ws next --root <parent> --feature <slug>` → one action per task:
-   `create-ticket`, `publish-ticket`, `run`, `wait` or `delivered`.
-2. `create-ticket` / `publish-ticket` → *Creating a child ticket*, translating the real
-   outcomes of its dependencies.
+   `create-ticket`, `publish-ticket`, `run`, `wait`, `collect-outcome` or `delivered`.
+   `collect-outcome`: the run reached `qa` but no outcome is stored (interrupted
+   session). Build and store it as in step 5 from the delivered run; downstream stays
+   `wait` until then.
+2. `create-ticket` / `publish-ticket` → *Creating a child ticket*, translating the task's
+   `requirement`, the feature `need` and the real outcomes of its dependencies.
 3. `run` → follow `../run/SKILL.md` for that issue with `--repo <child>`: every helper call
    and delegation names the child as the checkout. Waves are sequential in this MVP:
    one child at a time. Config comes from that child's `.shipit/config.json`.
@@ -200,8 +208,8 @@ Name the next action per feature in one line. A child that cannot be read shows 
 ## Manual mode (OpenCode, or adapter `none`)
 
 `run` is not available in OpenCode and is blocked by adapter `none`. The hub then drives
-the child's skills itself, in order, as in *Working in a child*: `task-create` (local draft),
-`code-plan`, `code-implement`, `code-review`, `code-handoff`. The outcome is read from
+the child's skills itself, in order, as in *Working in a child*: `task-create --dry-run` (local draft, linted
+per *Creating a child ticket* step 3), `code-plan`, `code-implement`, `code-review`, `code-handoff`. The outcome is read from
 the child's plan, report and PR the same way. With no run state,
 `feature set-outcome` after `code-handoff` opened the PR counts as the `qa` gate; add
 `"qa_passed": true` to the outcome file once human QA passed for a `done` gate. There
