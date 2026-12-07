@@ -23,20 +23,37 @@ async function git($: EngineInterface, dir?: string) {
   return exitCode === 0 && top ? { top, common, key: branch && branch !== 'HEAD' ? `run:${top}:${branch}` : undefined } : undefined
 }
 
+// A session in a workspace parent (not a git repo) works in its children's checkouts:
+// their lock directories are found through `.shipit-workspace/workspace.json`.
+let cwd: string | undefined
+let workspaceLocks: string[] | undefined
+async function lockDirs($: EngineInterface) {
+  session ??= await git($)
+  if (session) return [`${session.common}/shipit/locks`]
+  if (!cwd) return []
+  if (workspaceLocks) return workspaceLocks
+  const manifest = await $.fs.read(`${cwd}/.shipit-workspace/workspace.json`).then(t => JSON.parse(t) as { repos?: { path?: string }[] }).catch(() => undefined)
+  const dirs: string[] = []
+  for (const r of manifest?.repos ?? []) {
+    const child = r.path ? await git($, `${cwd}/${r.path}`) : undefined
+    if (child) dirs.push(`${child.common}/shipit/locks`)
+  }
+  return dirs.length ? (workspaceLocks = dirs) : dirs
+}
+
 // A run is working while run_state.py holds its checkout lock: from `begin` until it
 // pauses (QA, a decision, a failure) or finishes. Each lock records its checkout as
 // `repo`, so the session's checkout and every card worktree are told apart.
 async function allLocks($: EngineInterface) {
-  session ??= await git($)
-  if (!session) return []
-  const dir = `${session.common}/shipit/locks`
-  const files = await $.fs.list(dir).catch(() => [])
   const locks: { repo: string; owner?: string }[] = []
-  for (const f of files) {
-    if (!f.name.startsWith('checkout-')) continue
-    // A lock being written or released mid-read is not a run yet; read the rest.
-    const lock = await $.fs.read(`${dir}/${f.name}`).then(t => JSON.parse(t) as { repo?: string; owner?: string }).catch(() => undefined)
-    if (lock?.repo) locks.push({ repo: lock.repo, owner: lock.owner })
+  for (const dir of await lockDirs($)) {
+    const files = await $.fs.list(dir).catch(() => [])
+    for (const f of files) {
+      if (!f.name.startsWith('checkout-')) continue
+      // A lock being written or released mid-read is not a run yet; read the rest.
+      const lock = await $.fs.read(`${dir}/${f.name}`).then(t => JSON.parse(t) as { repo?: string; owner?: string }).catch(() => undefined)
+      if (lock?.repo) locks.push({ repo: lock.repo, owner: lock.owner })
+    }
   }
   return locks
 }
@@ -84,6 +101,7 @@ const scaled = (u: Usage, share: number): Usage => ({
 
 export const register: Register = on => {
   on('session.start', async ($, e, next) => {
+    cwd = e.cwd
     const r = await next(e)
     await $.tool.register({
       name: 'run_metrics',

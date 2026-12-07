@@ -14,6 +14,11 @@ file; `product-discovery`, `product-mvp-cut`, `init`, `sync`, `task-create`,
 | `.shipit/tech-design.md` | How the MVP is built: data model, routes, exceptions | migration, humans |
 | `.shipit/backlog.md` | Ticket index cut from the MVP and the IDs it was published under | migration, humans |
 
+In a workspace parent (not a git repo, with `.shipit-workspace/workspace.json`),
+`product-discovery` and `product-mvp-cut` write `.shipit-workspace/product/prd.md` and
+`mvp.md` instead. Only the `workspace` skill reads them; each repo's own
+`.shipit/product/` is unchanged.
+
 All are committed and optional: an absent file is skipped silently, never
 reported as a gap. The tracker stays the source of truth for a ticket's body and
 state; `backlog.md` is an optional index into it. A ticket's own `Story:` line

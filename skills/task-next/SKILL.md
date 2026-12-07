@@ -61,7 +61,7 @@ the first task that can move it today. Decide with evidence and say why.
    duplicate starts. Assignment on unstarted work is a relevance/ownership input,
    not an automatic blocker; respect the user's assignee scope. If the user asks what to resume, include that work explicitly
    and label it as resumption. Fetch complete bodies before judging readiness.
-4. **Evaluate.** Apply readiness-policy to each candidate. Epic containers with
+4. **Evaluate.** Apply readiness-policy to each candidate; a `shipit:workspace` label is not selectable. Epic containers with
    unfinished children are not executable: evaluate their children. Hierarchy and
    preferred order do not create blockers. A cancelled dependency does not prove
    its deliverable exists; verify the unblock condition.

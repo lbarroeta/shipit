@@ -144,6 +144,23 @@ open issues no story covers, listed for `product-mvp-cut`. Scope, metrics and de
 proposed as a patch and applied only on your yes. The rules live in
 [`references/product-context.md`](../references/product-context.md).
 
+## Workspace (optional)
+
+A folder that is not a git repo but holds several is a workspace. `/shipit:workspace`
+(or `/shipit:init` run there) writes a hub-only state directory in the parent; each
+child keeps its own `.shipit/` contract and never learns of the others.
+
+| Path | Content |
+| --- | --- |
+| `.shipit-workspace/workspace.json` | Name, output languages, the child repos, the contract files each exposes and what each consumes |
+| `.shipit-workspace/features/<slug>.json` | Tasks per repo, their dependencies and gate, the agreed contract, and each delivered outcome |
+| `.shipit-workspace/product/{prd,mvp}.md` | Workspace-level PRD and MVP, written by `product-discovery` and `product-mvp-cut` when run in the parent; only the hub reads them |
+
+Only the hub writes there. A child's ticket names the other side by role, never by
+repo, path, issue key or parent ticket; `skills/workspace/scripts/workspace_state.py lint` blocks it.
+A parent ticket in a child's tracker carries the label `shipit:workspace`, so that
+child's `task-next` reports it as coordinated by a workspace instead of picking it.
+
 ## Domain language
 
 `.shipit/glossary.md` fixes the domain's vocabulary, so tickets, plans and

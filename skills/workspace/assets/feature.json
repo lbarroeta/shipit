@@ -1,0 +1,24 @@
+{
+  "source": { "mode": "split", "issue": null },
+  "contract": "<the agreed spec: routes, payloads, error codes, auth, env vars>",
+  "tasks": [
+    {
+      "id": "B1",
+      "repo": "backend",
+      "issue": null,
+      "draft": null,
+      "depends_on": [],
+      "gate": "qa",
+      "outcome": null
+    },
+    {
+      "id": "F1",
+      "repo": "frontend",
+      "issue": null,
+      "draft": null,
+      "depends_on": ["B1"],
+      "gate": "qa",
+      "outcome": null
+    }
+  ]
+}

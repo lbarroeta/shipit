@@ -302,6 +302,36 @@ QA steps sit visible in their own `## QA steps` section, as a checklist the test
 ticks off; supporting evidence stays in a details block. `code-implement` drafts the body, `sync` reconciles it with final
 evidence, and `code-handoff` checks it before delivery and publishes it verbatim.
 
+## Several repos — workspace
+
+When one need spans repos that live side by side in a parent folder
+(`acme/backend`, `acme/frontend`, `acme/infra`), run shipit from
+the parent. `/shipit:init` there detects the child repos and hands over to
+`/shipit:workspace`, which initializes each one in turn.
+
+```
+/shipit:workspace plan "customers book a slot from the web app"
+/shipit:workspace run book-a-slot
+/shipit:workspace            # the board
+```
+
+- **Plan.** The hub settles the contract between repos (routes, payloads, error codes,
+  env vars) with you, orders the work and writes `.shipit-workspace/features/<slug>.json`.
+  It accepts one cross-repo ticket, several existing tickets or free text.
+- **Tickets just in time.** Only tasks with nothing upstream are created at first. A
+  downstream ticket is written when its gate opens (default: the upstream PR is open
+  and reviewed), from what the upstream repo really delivered.
+- **Isolation.** Each child ticket is self-contained: the other side is "the API in
+  `API_BASE_URL`", never a repo name, path or issue key. A lint checks it before the
+  ticket is created.
+- **Run.** The hub drives the normal `run` per child with `--repo <child>`, in the main
+  session, one child at a time. A child with tracker `none`, and OpenCode, use the skill
+  chain by hand. At merge, contract drift against the outcome proposes a patch to the
+  downstream ticket.
+- **Resume.** State lives in the feature file and each child's own run state.
+
+Single-repo behavior is unchanged.
+
 ## Parallel worktrees — opt-in
 
 **Off by default.** `code-plan` writes into your current checkout, like every other tool.
