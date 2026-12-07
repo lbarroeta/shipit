@@ -23,6 +23,7 @@ The [flow diagram](diagrams/shipit-flow.png) shows how they connect.
 | `/shipit:pr-fix` | Triages review comments (`--comments`), red CI (`--ci`) and merge conflicts — what applies, what does not and why — then fixes what you approve | The PR has feedback |
 | `/shipit:run` | sync → plan → implement → review → sync → QA → handoff for an existing ticket | You have a ticket and want it done |
 | `/shipit:status` | Lists in-flight tasks with their PR and tracker state | Anytime; `--prune` removes merged worktrees |
+| `/shipit:workspace` | In a folder of several git repos: initializes each, splits a need into one self-contained ticket per repo, runs them in dependency order and shows a board | One need spans repos; run from the parent folder |
 | `/shipit:retro` | Proposes fixes to the agent's environment (checks, rules, commands, pointers) as exact patches; never product code | After a run or session that went badly or cost too much |
 
 In OpenCode the commands are `/shipit-<name>`, and `run` is not available.

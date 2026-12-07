@@ -37,6 +37,14 @@ sequence. Unresolvable IDs, inaccessible relation/status data, unclear unblock
 conditions and cycles make readiness unverified or blocked. Never silently treat
 missing dependency metadata as an empty dependency list.
 
+## Coordinated by a workspace
+
+A task labelled `shipit:workspace` belongs to a multi-repo coordination (the
+`workspace` skill), not to this repo's queue. It is never selectable: report it as
+blocked, reason "coordinated by a shipit workspace", and rank nothing from it. Its
+repo-local children are ordinary tasks. This file is shared, so the same label also
+keeps the ticket from being planned or run in this repo.
+
 ## Executable unit
 
 Task has a coherent Goal, concrete scope, observable acceptance and enough defined

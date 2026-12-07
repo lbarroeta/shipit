@@ -187,7 +187,7 @@ linked worktree.
 
 ## Workflow
 
-0. **Preflight.** `git rev-parse --show-toplevel` for the root; `git rev-parse --abbrev-ref origin/HEAD` for the default branch. Not a git repo → say so and stop: tier 0 is unmet. This is the only hard stop.
+0. **Preflight.** `git rev-parse --show-toplevel` for the root; `git rev-parse --abbrev-ref origin/HEAD` for the default branch. Not a git repo → run `python3 <plugin>/skills/workspace/scripts/workspace_state.py detect --root <cwd>`: at least two immediate child git repos → continue with `../workspace/SKILL.md § init`, passing `--language` and `--tracker`; otherwise say so and stop: tier 0 is unmet. This is the only hard stop. With `--root <path>`, that path is the repo (see *Flags*).
 1. **Diagnose.** Classify the repo per the state table above and show the plan
    before writing anything: what will be created, complemented, migrated and
    proposed for deletion. A legacy `.sdd/`, product docs or knowledge docs to
@@ -299,6 +299,9 @@ passed off as a completed baseline.
   `linear`, `github-issues`, `jira`, `shortcut`, or `none`. For CI, and for
   correcting a detection in one command instead of hand-editing `config.json`. An
   unrecognised value is rejected, not coerced — `init` never invents an adapter.
+- `--root <path>` — treat `<path>` as the repo: every git call is `git -C <path>`, every
+  path is relative to it and everything is written under it. Used by the workspace hub
+  to initialize each child from the parent folder; without it, nothing changes.
 - `--upgrade` — retired here; use `/shipit:sync --upgrade` for config-only migration
   of a contract already in `.shipit/`.
 

@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "name": "",
+  "language": { "plan": "en", "task": "en" },
+  "repos": [
+    { "name": "backend", "path": "backend", "contracts": ["openapi.yaml"] },
+    { "name": "frontend", "path": "frontend", "consumes": ["backend"] }
+  ]
+}

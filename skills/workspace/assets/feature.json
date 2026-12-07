@@ -1,0 +1,27 @@
+{
+  "source": { "mode": "need", "issue": null },
+  "need": "<the confirmed need: replace>",
+  "contract": "<the agreed spec: routes, payloads, error codes, auth, env vars>",
+  "tasks": [
+    {
+      "id": "B1",
+      "repo": "backend",
+      "issue": null,
+      "draft": null,
+      "depends_on": [],
+      "gate": "qa",
+      "requirement": "<this task's scope and acceptance criteria: replace>",
+      "outcome": null
+    },
+    {
+      "id": "F1",
+      "repo": "frontend",
+      "issue": null,
+      "draft": null,
+      "depends_on": ["B1"],
+      "gate": "qa",
+      "requirement": "<this task's scope and acceptance criteria: replace>",
+      "outcome": null
+    }
+  ]
+}

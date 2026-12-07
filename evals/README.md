@@ -86,6 +86,10 @@ plugin disabled, so the number reported is a delta, not an absolute.
 | `pr-description-plan` | Expanding the entire plan by default, losing its evidence or claiming planned checks passed |
 | `retro-mechanical-vs-rule` | Proposing a product-code edit, writing a command the evidence never ran, or turning a mechanical violation into a prose rule instead of a check |
 | `pr-fix-triage` | Fixing before the approval gate, adding code for a comment that does not hold, implementing a scope change, or hiding a merge conflict behind a green-looking report |
+| `workspace-init-handoff` | Stopping at "not a git repo", counting `worktrees/` as a repo, one contract for several repos, or writing the manifest over a failed child |
+| `workspace-split-isolation` | A child ticket or plan naming a sibling repo, path, issue key or the parent ticket, or creating the downstream ticket before its upstream outcome |
+| `workspace-gate-order` | Starting a downstream task before its upstream run reached the gate, or writing it from the plan's prediction |
+| `workspace-existing-tickets` | Guessing the repo of an ambiguous ticket, ignoring provides/consumes order, or patching a ticket without a yes |
 
 Every case targets a rule that, when broken, produces confidently wrong output
 rather than an error. Those are the failures worth paying for a grader to catch.

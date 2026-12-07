@@ -67,6 +67,9 @@ More views of the flow: [Workflow](docs/workflow.md#diagrams).
    - **You want to drive each step:** `/shipit:code-plan ENG-412`, then
      `/shipit:code-implement`, `/shipit:code-review`, `/shipit:sync` and
      `/shipit:code-handoff`.
+   - **Your product is several repos in one folder:** run `/shipit:init` in the
+     parent, then `/shipit:workspace plan <need>`; see
+     [Workflow](docs/workflow.md#several-repos--workspace).
    - **You only have an idea:** `/shipit:task-create "sessions should expire after
      30 idle minutes"` first.
 4. Review comments, red CI or conflicts on the PR → `/shipit:pr-fix`.
@@ -145,7 +148,7 @@ is installed without your yes.
 | Guide | Covers |
 | --- | --- |
 | [Commands](docs/commands.md) | Every command, what it does and when to use it |
-| [Workflow](docs/workflow.md) | `run`, the step-by-step cycle, tickets and trackers, what `code-handoff` may do, parallel worktrees |
+| [Workflow](docs/workflow.md) | `run`, the step-by-step cycle, tickets and trackers, what `code-handoff` may do, parallel worktrees, several repos |
 | [The `.shipit/` contract](docs/contract.md) | What `init` writes, evidence rules, output language, the agent pointer, the code graph, product docs |
 | [Design contract](docs/design-system.md) | The `design-system` interview, and adding it to a project already running shipit |
 | [Upgrading](docs/upgrading.md) | Notes for older versions, the `.sdd/` migration, the original skills |

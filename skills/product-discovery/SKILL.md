@@ -16,7 +16,8 @@ reads it to find out what to answer.
 ## Required
 
 - `.shipit/config.json` (`language`, `graph`, `docs.pointer`). Absent → stop and
-  say `/shipit:init` first; it works on an empty repo too.
+  say `/shipit:init` first; it works on an empty repo too. Exception: in a workspace
+  parent (*Workspace parent* below) the language comes from `workspace.json`.
 - `../../references/product-context.md` — owns the file set, language, IDs and
   the pointer block.
 - `references/interview-protocol.md` — owns the interview: rounds, question
@@ -39,6 +40,14 @@ reads it to find out what to answer.
   they resolve, per `../../references/domain-model.md § Working with it`.
 - No product code, git or tracker writes. The file is ready for the user to
   commit; `code-handoff` has no mode for it.
+
+## Workspace parent
+
+The working directory is not a git repo and holds `.shipit-workspace/workspace.json`:
+write `.shipit-workspace/product/prd.md` instead of failing, with `language.task` from
+`workspace.json`, no pointer block and no glossary. Every other rule applies. Only the
+`workspace` hub reads this PRD; it translates the relevant stories into each repo's
+tickets. Per-repo `.shipit/product/` is untouched. Inside a git repo, nothing changes.
 
 ## Done
 

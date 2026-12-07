@@ -15,7 +15,7 @@ product's goal, so tickets and plans start from a decided scope.
 ## Required
 
 - `.shipit/config.json` (`language`, `docs.pointer`). Absent → stop and say
-  `/shipit:init` first.
+  `/shipit:init` first (a workspace parent has `workspace.json` instead).
 - `../../references/product-context.md` — owns the file set, language, IDs and
   the pointer block.
 - `references/cut-protocol.md` — owns the procedure: steps, classification
@@ -42,6 +42,13 @@ product's goal, so tickets and plans start from a decided scope.
 - On the first save, write the pointer block per `product-context.md § Pointer`.
 - No product code, git or tracker writes. Reclassifying a story with published
   tickets → list those tickets as obsolete or newly needed; never edit them.
+
+## Workspace parent
+
+The working directory is not a git repo and holds `.shipit-workspace/workspace.json`:
+read `.shipit-workspace/product/prd.md` and write `.shipit-workspace/product/mvp.md`
+instead of failing (language from `workspace.json`, no pointer block). Missing PRD →
+point to `/shipit:product-discovery` as usual. Inside a git repo, nothing changes.
 
 ## Done
 
