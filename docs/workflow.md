@@ -225,7 +225,7 @@ linking; a text reference is never claimed as a native relation.
 
 When the work already exists as a card in the client's tracker,
 `/shipit:task-import <card url> [<card url> …]` reads it — Jira, Shortcut or
-GitHub Issues — and runs `task-create` with the card as the request. Several URLs
+GitHub Issues — into Linear, Plane or whichever tracker the config names, and runs `task-create` with the card as the request. Several URLs
 are drafted one by one, then duplicates, open questions and the authorization to
 publish are asked in a single round. Attachments are linked under `Problem`, not
 copied. The ticket keeps its structure,
@@ -234,7 +234,7 @@ everyday words, the person affected, the client's own names for things. The boar
 survey finds a card imported before, what the client left out is asked rather
 than invented, and publishing is the same authorized `task-handoff`, into
 the project of the `import` block when the repo's own tracker is not the team's
-(`/shipit:sync --import-tracker linear`), else `tracker.create.project`. The
+(`/shipit:sync --import-tracker plane`), else `tracker.create.project`. The
 client's tracker is never written to, and an import without that project stops
 at the draft.
 
@@ -249,6 +249,7 @@ what makes a half-finished epic safe to retry.
 | Adapter | Reached through | An epic is | Bug/Feature/Chore maps to | Priority / Size map to |
 | --- | --- | --- | --- | --- |
 | `linear` | Linear MCP | a parent issue with sub-issues | an existing team label | priority / T-shirt estimate |
+| `plane` | Plane MCP, on `tracker.workspace` | a parent work item with children | an existing project label | priority / a T-shirt project estimate if any |
 | `jira` | Jira MCP | the project's `Epic` type, enumerated first | the issue type | priority / a `Size` field if any |
 | `shortcut` | Shortcut MCP | a native Epic | the story type, exactly | `Priority` / `Size` custom fields if any |
 | `github-issues` | `gh` | native sub-issues when supported; explicit text index otherwise | a supported native type or existing repo label | the Project's `Priority` / `Size` fields |
@@ -260,6 +261,30 @@ decides between those two; a connected MCP does. A clean match asks nothing, and
 repo with no tracker at all is not a question either — unless it has no code yet:
 with nothing to detect from, `init` asks once. `/shipit:sync --tracker linear`
 sets it outright, for CI or to correct a bad detection without hand-editing JSON.
+
+Plane also needs the workspace slug, and the project by identifier or UUID. A
+source card's provider and ID land in the work item's `external_source` /
+`external_id`, with the card URL as a link, so a re-import finds it. Delivery adds
+the PR as a link and moves the work item to `Ready for Review`; nothing ever moves it
+to `Ready to Develop` — that is the human's call.
+
+```json
+"tracker": {
+  "adapter": "plane",
+  "workspace": "kodim-tech",
+  "issue_pattern": "LAW-\\d+",
+  "branch_from_tracker": false,
+  "create": {
+    "supported": true,
+    "team": null,
+    "project": "LAW",
+    "initial_state": "Backlog",
+    "default_labels": [],
+    "epic_kind": "parent-issue",
+    "fields": { "priority": "priority", "size": null }
+  }
+}
+```
 
 An ambiguity nobody resolves is recorded as `none` **and** listed in `unknown[]`, so
 it reads as undetermined rather than absent — the distinction that decides whether

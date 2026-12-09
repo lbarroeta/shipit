@@ -46,7 +46,9 @@ lose rather than implying breakage.
    `tracker.create.fields` in the config, plus
    whether that adapter's mechanism is connected in this session. Say which of the
    two sources each half came from; never report an MCP as connected without having
-   seen it in the session. Context7 the same way: its MCP tools listed in the
+   seen it in the session. `plane`: its `mcp__plane__*` tools listed, and
+   `workspace retrieve` → `slug` equal to `tracker.workspace` (and `import.workspace`
+   when `import.adapter` is `plane`) — another slug is `wrong workspace`, not ok. Context7 the same way: its MCP tools listed in the
    session → `ok  MCP connected (login not verifiable)`; otherwise the script's
    `ctx7` lines, including login. Configured but failed to connect →
    `unverified`, not missing.

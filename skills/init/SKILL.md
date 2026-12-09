@@ -296,7 +296,7 @@ passed off as a completed baseline.
 - `--language <tag>` — set `plan`, `task` and `pr` without asking; `code` untouched.
   `--language plan=es,pr=en,code=en` sets only the keys named. For CI and re-runs.
 - `--tracker <adapter>` — set `tracker.adapter` without detecting or asking:
-  `linear`, `github-issues`, `jira`, `shortcut`, or `none`. For CI, and for
+  `linear`, `plane`, `github-issues`, `jira`, `shortcut`, or `none`. For CI, and for
   correcting a detection in one command instead of hand-editing `config.json`. An
   unrecognised value is rejected, not coerced — `init` never invents an adapter.
 - `--upgrade` — retired here; use `/shipit:sync --upgrade` for config-only migration

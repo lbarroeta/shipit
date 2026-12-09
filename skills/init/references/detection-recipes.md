@@ -124,14 +124,15 @@ table, skip the question.
 | Evidence | Adapter |
 | --- | --- |
 | Linear MCP tools available in session, or `[A-Z]{2,5}-\d+` in recent branch names | `linear` |
+| Plane MCP tools (`mcp__plane__*`) available in session, or an `app.plane.so` URL in the repo | `plane` |
 | `.github/ISSUE_TEMPLATE/`, `gh` present, issues referenced as `#\d+` in commits | `github-issues` |
 | Jira MCP, or `[A-Z]+-\d+` with a Jira URL in the repo | `jira` |
 | Shortcut MCP, or `sc-\d+` in recent branch names, or an `app.shortcut.com` URL in the repo | `shortcut` |
 | None of the above | `none` |
 
 **A connected MCP outranks a pattern.** `[A-Z]{2,5}-\d+` and `[A-Z]+-\d+` match the
-same branch names — `ENG-412` is a valid Linear id and a valid Jira key — so the
-regex alone never decides between those two. One tracker's MCP connected and not the
+same branch names — `ENG-412` is a valid Linear id, Jira key and Plane identifier —
+so the regex alone never decides between them. One tracker's MCP connected and not the
 other's is decisive. Both connected, or neither, and the patterns tie: that is a real
 ambiguity, not a coin to flip.
 
@@ -147,7 +148,7 @@ Then, by outcome:
 
 The question, when it happens: state what was found and what it was ambiguous
 between, list the candidates plus `none`, and let the user pick. Ask once. In a
-repo with no product code the candidates are the four adapters plus `none`, and
+repo with no product code the candidates are the five adapters plus `none`, and
 an explicit `none` is the answer, not an ambiguity: write it with no `unknown[]`
 entry.
 
@@ -157,7 +158,7 @@ persist `"unknown"` in `tracker.adapter`** — the consumers read that key as an
 and `unknown[]` is where the uncertainty is recorded.
 
 Then record `issue_pattern` and whether the adapter can supply a branch name
-(`branch_from_tracker`). `linear` and `shortcut` supply one; `jira` and
+(`branch_from_tracker`). `linear` and `shortcut` supply one; `jira`, `plane` and
 `github-issues` do not.
 
 Why this is asked rather than guessed: a wrong adapter yields the wrong branch name
@@ -179,6 +180,7 @@ Reachable → enumerate, then fill the target:
 | `linear` | teams | `create.team` |
 | `shortcut` | groups / workflows | `create.team` |
 | `jira` | projects | `create.project` |
+| `plane` | projects of the MCP's workspace (`project list`) | `workspace` (`workspace retrieve` → `slug`) and `create.project` (the identifier, e.g. `LAW`) |
 | `github-issues` | Projects linked to the repo — see below | neither; `create.project` optional |
 
 - Exactly one result → write it. No question.
@@ -192,11 +194,12 @@ Reachable → enumerate, then fill the target:
 Then, with the target known:
 
 - `create.initial_state` — the target's first unstarted state, by name. None
-  identifiable → `null`.
+  identifiable → `null`. `plane`: the project's default state (`default: true`,
+  usually `Backlog`) — never `Ready to Develop`, which only a human sets.
 - `create.default_labels` — `[]` unless the repo's existing issues show a label
   applied to effectively all of them. Never invent a scheme.
 - `create.epic_kind` — from the adapter: `parent-issue` (`linear`), `epic`
-  (`shortcut`), the project's Epic issue type (`jira`), `parent-issue` when
+  (`shortcut`), the project's Epic issue type (`jira`), `parent-issue` (`plane`), `parent-issue` when
   native sub-issues are usable (`github-issues`), otherwise explicit `task-list`
   fallback. Provider support and connected relation capability are separate checks. The adapter's `### Create` section owns the detail.
 - `create.supported` — `true` only when the mechanism was reachable **and** every
@@ -243,6 +246,7 @@ Enumerate the target's fields and match by name, case-insensitive. Write the nam
 | `linear` | `priority` — always native | `estimate` when the team's estimate scale is T-shirt; another scale or estimates off → `null` |
 | `github-issues` | the `create.project`'s single-select field named `Priority` (`gh project field-list <n> --owner <owner> --format json`); no project or no such field → `null` | same, field named `Size` |
 | `jira` | `priority` when the project's create metadata offers it; else `null` | a field named `Size` or `T-Shirt Size` in the create metadata; else `null` |
+| `plane` | `priority` — always native | `estimate` when the project's estimate has `XS`–`XL` points; no estimate or another scale → `null` |
 | `shortcut` | the `Priority` custom field when the workspace has it enabled; else `null` | a custom field named `Size`; else `null`. Story points never count |
 
 Then check the options. A field whose options cannot carry the scale — a

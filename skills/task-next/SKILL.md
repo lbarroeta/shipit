@@ -30,7 +30,8 @@ the first task that can move it today. Decide with evidence and say why.
   sections; absent files are skipped silently. Never read `.shipit/tasks/` drafts
   as board state.
 - Read the configured tracker through its connected provider, GitHub Issues through
-  `gh`. Scope to the configured repo/team/project and any narrower user-specified
+  `gh`. Plane: `workitem list` on `tracker.create.project`, following `next_cursor`
+  while `next_page_results` is true, with `workitem_relation list` for blockers. Scope to the configured repo/team/project and any narrower user-specified
   project, epic or IDs. User context may narrow; never silently broaden it.
 - Read current issue bodies, state, priority, applicable rank/order, native blocking
   relations, parent/children, and referenced prerequisites. Page scoped queries
@@ -76,7 +77,7 @@ the first task that can move it today. Decide with evidence and say why.
    already in flight over opening a new one, then MVP core-flow order, then native
    project rank or explicit Suggested order. Prefer work that demonstrably unblocks relevant tasks as a
    tie-breaker, followed by clear scope and fit to stated capacity. Preserve the
-   provider's priority meaning; Linear's 0 is unset, not highest priority.
+   provider's priority meaning; Linear's 0 and Plane's `none` are unset, not highest priority.
    Never infer priority from issue number, creation order, estimate or table row.
    Conflicting urgency/order → state the tradeoff and recommendation.
 7. **Verify.** Re-read recommended issue's current state and key prerequisites

@@ -144,6 +144,79 @@ in the body, report unsupported/manual native linking. Parenthood never becomes 
 See [Linear issue relations](https://linear.app/docs/issue-relations) and
 [parent/sub-issues](https://linear.app/docs/parent-and-sub-issues).
 
+## `plane`
+
+**Mechanism:** the Plane MCP server (`mcp__plane__*`), in this session, on the
+workspace `tracker.workspace` (check `workspace retrieve` → `slug` first). Capabilities
+used: `project list`, `state list`, `label list`, `workitem retrieve` /
+`retrieve_by_identifier` / `list` / `create` / `update`, `workitem_link list` /
+`create`, `workitem_relation list` / `list_definitions` / `create`,
+`workitem_comment create`, `workitem_type list`, `project_estimate retrieve` /
+`list_points`. Not connected, or another workspace → stop and report which was needed.
+There is no CLI fallback; do not construct API calls by hand. Plane takes UUIDs for
+project, state, label, parent and type: resolve each by name or identifier first.
+
+**Never move a work item to `Ready to Develop`** — not as a transition, not as an
+initial state. A human decides when work is ready; a configured `initial_state` of
+`Ready to Develop` is ignored in favour of the project's default state, and said so.
+
+Comment: same content as the Linear sections, as `comment_html` (`<p>` per line,
+the QA steps as a list, nothing dropped). No comment in `review` mode.
+
+PR link, `plan` and `implementation` modes, under `tracker_status`, after a ready PR
+is delivered and before the transition: `workitem_link list`; the PR URL absent →
+`workitem_link create` with `url` = the PR URL and `title` = `PR #<n>`. Never a
+duplicate link.
+
+Transitions: `plan` and `implementation` modes → `Ready for Review` (or the
+project's unambiguous review equivalent, e.g. `In Review`), matched by name in the
+work item's project `state list`, then read back. None in review mode.
+
+Already at review / do not downgrade: `Ready for Review`, `In Review`, `Accepted`,
+`Deployed`, `Duplicate`, `Canceled`, or any state whose `group` is `completed` or
+`cancelled`.
+
+### Create
+
+Target: `tracker.workspace` and `tracker.create.project` are required — the
+project's identifier (`LAW`) or UUID, resolved with `project list`. Never create a
+project.
+
+| Draft field | Goes to |
+| --- | --- |
+| Title | `name` |
+| Type | the project's `Bug` / `Feature` / `Chore` label from `label list`. Absent → unmapped, say so. Never create a label or a work item type |
+| Problem + Goal + What to do + Acceptance criteria + QA / validation scenarios + Out of scope + Dependencies | `description_html` — the markdown converted to HTML, every heading, list and scenario table kept |
+| `Labels` | `labels`, UUIDs of labels the project already has |
+| Priority | `priority`: `P0` → `urgent`, `P1` → `high`, `P2` → `medium`, `P3` → `low` |
+| Size | `estimate_point`, only when the project's estimate (`project_estimate retrieve`) has `XS`–`XL` points by value (`list_points`). No estimate, or another scale → size unmapped |
+
+State: `tracker.create.initial_state` (default `Backlog`), matched by name against
+the project's `state list`. No match, or `Ready to Develop` → the state with
+`default: true`, and say so.
+
+Source card: a draft whose `Source` is a client card URL (`task-import`) keeps it on
+the work item. Before creating, `workitem list` with `project_id`,
+`external_source` = the provider (`shortcut`, `jira`, `github-issues`) and
+`external_id` = the card's ID (`58586`). `HTTP 404` → no match. Anything else is the
+one matching work item — the MCP may fail to parse it as a page, and an error that
+echoes an `id` is still a hit; confirm it with `workitem retrieve`. A hit: record it
+in `## Created`, create nothing. Otherwise create with those two fields set, then
+`workitem_link create` with the card URL, `title` = `<Provider> <ID>`.
+
+Epic: `parent-issue` — create the parent, then each child with `parent` = its UUID.
+`tracker.create.epic_kind: epic` → the project's `Epic` type from
+`workitem_type list` as the parent's `type_id`; no such type → report it and fall
+back to a plain parent. Never `workitem_type resolve` or `create`: both can add a
+type to the workspace.
+
+Dependencies: after both ends exist, `workitem_relation create` on the dependent
+with `relation_type: blocked_by` and `workitem_ids` = the prerequisite; `blocks`
+is `blocking` from the other side. `relates_to` is the custom definition named
+`Relates to` from `list_definitions` (`relation_definition_id` + label `relates to`);
+absent → keep it in prose. Never create a definition. Read back with
+`workitem_relation list`. Parenthood never becomes a blocking link.
+
 ## `github-issues`
 
 **Mechanism:** the `gh` CLI. The only adapter that is not an MCP.
