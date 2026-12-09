@@ -119,7 +119,7 @@ not belong here.>
 
 <!-- task-handoff records one line per created issue immediately:
 - #<local n or parent> — <ISSUE-ID> — <url>
-Failed post-create writes: — pending: <priority|size|parent|dependency:<reference>>.
+Failed post-create writes: — pending: <priority|size|parent|source-link|initiative|dependency:<reference>>.
 An unsupported mapping is reported, not pending. Keep this ledger empty until
 creation; users can fill verified IDs manually. It is never part of issue bodies.
 -->

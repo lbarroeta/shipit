@@ -55,7 +55,7 @@ context that makes it hard to pick up. Decide with evidence and say why.
 - **No product code, file plan, commands, git or tracker writes.** The skill drafts;
   `task-handoff` publishes. Grounding citations may name existing `path:line` evidence,
   never prescribe files to change.
-- **Prose language.** Drafts use `language.task`, reports use `language.plan`.
+- **Prose language.** Drafts — title included — use `language.task`, reports use `language.plan`.
   Legacy string `language` applies to both; absent → `en`. Identifiers stay English.
 - **Problem and Goal are explicit.** Problem describes today's gap and affected
   people or system; Goal describes the intended result and why it matters.

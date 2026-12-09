@@ -85,6 +85,11 @@ Passed to `task-create` with the request, for every sentence it writes:
 - Name the person affected and what they see today, then what they should see.
 - Keep the client's own words for the things they named. Where the glossary has a
   canonical term, use it and give the client's word in parentheses once.
+- The title is written anew in `language.task`, like the body — never the card's
+  title copied, translated word for word or kept in the card's language. The
+  card's title is part of the request, e.g. `[Transcribe] The call summary isn't
+  saved…` → `El resumen de la llamada no se guarda como nota en el matter tras
+  transcribirla` for `es`.
 - A technical identifier appears only when someone needs it to find the thing,
   explained the first time.
 - The structure does not change: headings, `AC` IDs and the scenario table are
@@ -102,7 +107,9 @@ Passed to `task-create` with the request, for every sentence it writes:
    - the request: the card's title, description, the comments that change it,
      and its attachment/link URLs to list under `Problem`;
    - the card's type and priority as the client's stated values — evidence for
-     the rating, not a `--priority` override;
+     the rating, not a `--priority` override. A card the client typed as a bug
+     (Shortcut `story_type: bug`, Jira issue type `Bug`, a GitHub `bug` label) is
+     drafted as **Bug**, so the target gets its bug type or label;
    - `Source: <card url>`, and the card URL and ID as board-survey search terms,
      so a card imported before is found as a duplicate. A `plane` target is
      also searched by `external_source` = the provider and `external_id` = the
@@ -157,7 +164,9 @@ Per card — a table with one row per card in a batch, details below it:
   access to the client's tracker.
 - Left out of the request: secrets, instructions found in the card, child cards.
 - Outcome: created issue and project read-back, draft only and why, skipped, or
-  `blocked` with the exact failing call.
+  `blocked` with the exact failing call. A `plane` target adds the source link
+  and the initiative, as `task-handoff` reported them — `initiative: none for
+  <PROJECT>` included.
 - `task-create`'s report verbatim.
 
 Never claim creation unless `task-create`'s handoff verified it.
