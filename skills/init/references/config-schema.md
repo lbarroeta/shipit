@@ -51,18 +51,20 @@ downgraded to `null` after failing verification. `doctor` and `init` print it.
 | `tests.kinds` | string[] | Only kinds with ≥1 real file |
 | `tests.coverage_gates_merge` | boolean | Whether coverage can fail the merge |
 | `layers[]` | object[] | `{key, dirs[], test_kind, rule, exemplar}`. May be empty |
-| `tracker.adapter` | `linear` \| `github-issues` \| `jira` \| `shortcut` \| `none` | Detected; asked when detection is undecided. **Never `"unknown"`** — an unresolved ambiguity is written `none` with the key in `unknown[]`, which reads as undetermined, not absent |
+| `tracker.adapter` | `linear` \| `plane` \| `github-issues` \| `jira` \| `shortcut` \| `none` | Detected; asked when detection is undecided. **Never `"unknown"`** — an unresolved ambiguity is written `none` with the key in `unknown[]`, which reads as undetermined, not absent |
+| `tracker.workspace` | string; absent | `plane` only, required there: the workspace slug, e.g. `kodim-tech`. The connected Plane MCP must be on this workspace |
 | `tracker.issue_pattern` | string \| null | Regex, for slug and branch parsing |
 | `tracker.branch_from_tracker` | boolean | Adapter can supply the branch name |
 | `tracker.create.supported` | boolean | Whether a target for new issues is known at all. `task-create` echoes the target; authorized handoff publishes when issue_create is allowed |
 | `tracker.create.team` | string \| null \| `"unknown"` | Team, group, or workflow a new issue belongs to. Required by `linear` and `shortcut` |
-| `tracker.create.project` | string \| null \| `"unknown"` | Project or project key. Required by `jira`, optional elsewhere. `github-issues`: `<owner>/<number>` of a Project linked to the repo, owner being the Project's |
+| `tracker.create.project` | string \| null \| `"unknown"` | Project or project key. Required by `jira` and `plane` (the project's identifier, e.g. `LAW`, or its UUID), optional elsewhere. `github-issues`: `<owner>/<number>` of a Project linked to the repo, owner being the Project's |
 | `tracker.create.initial_state` | string \| null | State name a new issue lands in. Matched by name, never by id |
 | `tracker.create.default_labels` | string[] | Labels a new issue should carry. Only labels the tracker already has |
 | `tracker.create.epic_kind` | string \| null | How this workspace models a parent: `parent-issue`, `epic`, `project`, `task-list` |
 | `tracker.create.fields.priority` | string \| null \| `"unknown"` | Name of the tracker field a draft's `Priority` (`P0`–`P3`) is written to, as the tracker spells it — `priority` in Linear and Jira, `Priority` on a GitHub Project or a Shortcut custom field. `null`: verified absent, priority stays in the draft. `"unknown"`: not determined, `code-handoff` tries the adapter's default name |
 | `tracker.create.fields.size` | string \| null \| `"unknown"` | Same, for `Size` (`XS`–`XL`). Only a T-shirt field counts — `estimate` in Linear when the team's scale is T-shirt, a `Size` single-select on a GitHub Project, a `Size` field in Jira or Shortcut. A points scale is `null`: a size is never converted to points |
 | `import.adapter` | same values as `tracker.adapter`; absent | Tracker `task-import` publishes into when it is not the repo's own — e.g. the repo works in the client's Shortcut, imports go to the team's Linear. Absent → `tracker` is the target. Written by `sync --import-tracker` |
+| `import.workspace` | same as `tracker.workspace` | Required when `import.adapter` is `plane` |
 | `import.create.*` | same as `tracker.create.*` | Target and field mapping for imported issues, resolved against `import.adapter`. `create.project` is required: without it `task-import` stops at the draft |
 | `graph` | object \| null | `{tool, out, query, path, explain, update}`. Null unless CLI **and** graph exist |
 | `markers.debt` | string | Default `ponytail:` |

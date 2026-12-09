@@ -1,6 +1,6 @@
 ---
 name: task-import
-description: Use when a card a client wrote in their own tracker — Jira, Shortcut or GitHub Issues — must become an issue in the team's tracker — the `import` block of `.shipit/config.json` when set (e.g. Linear while the repo works in Shortcut), else `tracker` — attached to its project. Takes one card URL or several, reads each and hands it to task-create as the request, with its attachments linked, asking for plain, human wording inside the usual ticket structure; task-create drafts, checks the board and publishes. Do not use to write a ticket from a need with no card (`task-create`), and never to write back to the client's tracker.
+description: Use when a card a client wrote in their own tracker — Jira, Shortcut or GitHub Issues — must become an issue in the team's tracker — the `import` block of `.shipit/config.json` when set (e.g. Linear or Plane while the repo works in Shortcut), else `tracker` — attached to its project. Takes one card URL or several, reads each and hands it to task-create as the request, with its attachments linked, asking for plain, human wording inside the usual ticket structure; task-create drafts, checks the board and publishes. Do not use to write a ticket from a need with no card (`task-create`), and never to write back to the client's tracker.
 model: claude-sonnet-5-5
 metadata:
   input: client-card-urls
@@ -33,10 +33,11 @@ work lives in one tracker can send imports to the team's. Absent → `tracker`.
 Below, *the target* is whichever block applies. `/shipit:sync --import-tracker
 <adapter>` sets `import`.
 
-A `linear` target is searched, written and read back only through the Linear MCP
-server connected in this session — never a CLI or a hand-built API call. Not
-connected → `blocked: Linear MCP not connected` before any card is read; connect
-it with `/mcp`.
+A `linear` or `plane` target is searched, written and read back only through its
+MCP server connected in this session — never a CLI or a hand-built API call. Not
+connected → `blocked: Linear MCP not connected` (or `Plane MCP not connected`)
+before any card is read; connect it with `/mcp`. A `plane` target also needs its
+`workspace` and `create.project`, and the MCP on that same workspace.
 
 ## Source
 
@@ -103,7 +104,11 @@ Passed to `task-create` with the request, for every sentence it writes:
    - the card's type and priority as the client's stated values — evidence for
      the rating, not a `--priority` override;
    - `Source: <card url>`, and the card URL and ID as board-survey search terms,
-     so a card imported before is found as a duplicate;
+     so a card imported before is found as a duplicate. A `plane` target is
+     also searched by `external_source` = the provider and `external_id` = the
+     card's provider-unique ID (`workitem list`; `<owner>/<repo>#<n>` for GitHub,
+     per `tracker-writes.md § plane`), which is how `task-handoff` stamps what it
+     creates there;
    - the Voice rules above;
    - the target block, when it is `import`, for `task-create` to read in place
      of `tracker`;

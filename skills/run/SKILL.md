@@ -18,7 +18,8 @@ explicit per-repo overrides in `run.models` of `.shipit/config.json`.
 ## Inputs and authorization
 
 Accept one or more existing issue/card IDs or URLs, e.g. `/shipit:run ENG-412`,
-`/shipit:run https://linear.app/team/issue/ENG-412/...` or `/shipit:run ENG-412 ENG-413`.
+`/shipit:run https://linear.app/team/issue/ENG-412/...` or `/shipit:run ENG-412 ENG-413`
+(Plane: `/shipit:run LAW-12` or its `app.plane.so` URL).
 One card runs in the current checkout, exactly as below. Several run in parallel per
 *Several cards*. No free-text task creation.
 An explicit request to **run** the referenced task authorizes planning and
@@ -49,7 +50,7 @@ hand inside a linked worktree is prepared the same way. The planner always gets
 ## Workflow
 
 1. **Resolve the reference, read-only.** Use the configured `tracker.adapter`:
-   Linear/Jira/Shortcut through their connected tracker, GitHub issues through
+   Linear/Jira/Shortcut/Plane through their connected tracker, GitHub issues through
    `gh`. A bare ID uses the configured workspace/project; a URL must resolve to
    that tracker and the intended repository/project. GitHub URLs must be issues,
    not PRs. An ambiguous ID, inaccessible card, adapter `none`, wrong project or

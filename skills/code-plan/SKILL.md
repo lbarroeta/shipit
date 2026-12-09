@@ -116,7 +116,11 @@ accompanies this write, even without `tracker_status` in `handoff.allow`.
 
 Use the configured connected tracker: Linear updates the issue's team state;
 Jira enumerates the issue's available transitions; Shortcut uses the story's
-workflow and its `started` state type. GitHub uses `gh project item-edit` for the
+workflow and its `started` state type; Plane first checks `workspace retrieve` →
+`slug` equals `tracker.workspace` (a mismatch blocks planning as wrong workspace,
+before resolving the reference), then lists the work item's project states
+and sets `In Progress` (group `started`) with `workitem update` — never
+`Ready to Develop`, which only a human sets. GitHub uses `gh project item-edit` for the
 issue's existing Project status field, or existing state labels when the repo
 already uses them. Never invent a Project, label scheme or state, close an issue,
 or substitute hand-written API calls for a missing tracker connection.

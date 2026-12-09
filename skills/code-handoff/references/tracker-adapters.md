@@ -32,6 +32,28 @@ Branch: fetch the issue and use its own `gitBranchName` — Linear's convention,
 PR link: the issue id goes in the PR title, as the modes specify. Linear picks the
 branch up on its own.
 
+## `plane`
+
+**Mechanism:** the Plane MCP server (`mcp__plane__*`), in this session — read calls
+only (work item retrieve). Its workspace (`workspace retrieve` → `slug`) must equal
+`tracker.workspace`; another workspace → stop and say so, never read from it.
+
+Reference: a bare `<PROJECT>-<n>` (`LAW-12`) → `workitem retrieve_by_identifier`.
+A URL must be on the configured workspace:
+`https://app.plane.so/<workspace>/browse/<PROJECT>-<n>/` → by identifier;
+`https://app.plane.so/<workspace>/projects/<project-uuid>/issues/<workitem-uuid>`
+(or `/work-items/`) → `workitem retrieve` with both UUIDs. The work item's project
+must be `tracker.create.project` (identifier or UUID) unless the user named another.
+
+Branch: Plane supplies no branch name. Use `.shipit/conventions.md`, else
+`<user>/<PROJECT>-<n>-<slug>` with the identifier kept as Plane prints it.
+
+`issue_pattern`: the project identifier, e.g. `LAW-\d+`.
+
+PR link: the identifier in the branch and PR title is what Plane's GitHub
+integration matches on, when the workspace has it. The PR URL is also added to the
+work item as a link — a write, so it lives in `tracker-writes.md § plane`.
+
 ## `github-issues`
 
 **Mechanism:** the `gh` CLI — read calls only.

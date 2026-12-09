@@ -173,5 +173,6 @@ user and Debt added entries into its `Known Risks or Follow-ups`, verbatim.
   `task-import` publishes into; `tracker` is untouched. An import needs a
   project: enumerate the chosen team's projects into `import.create.project`
   the way init's recipe 7b fills the team — one → write it, several → ask once.
+  `plane` also writes `import.workspace` from the connected MCP's workspace slug.
   `none` removes the block.
   Incompatible with `--check`.

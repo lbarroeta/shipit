@@ -5,7 +5,8 @@
 Resolve ID/URL through the configured tracker before touching Git. Write a temporary
 JSON file outside the checkout with `key`, `id`, `url`, `title`, `description` and
 `acceptance_criteria` (non-empty list). `key` is canonical and workspace-qualified:
-e.g. `github-issues:KodimTech/repo:412` or `linear:<workspace>:<immutable-issue-id>`.
+e.g. `github-issues:KodimTech/repo:412`, `linear:<workspace>:<immutable-issue-id>` or
+`plane:<workspace-slug>:<workitem-uuid>`.
 ID and URL forms of the same issue must produce the same key. Keep raw tracker
 description and criteria byte-stable for scope-change detection; extract criteria
 without inventing or rephrasing them. Criteria in tracker checklists/custom fields
