@@ -264,7 +264,9 @@ sets it outright, for CI or to correct a bad detection without hand-editing JSON
 
 Plane also needs the workspace slug, and the project by identifier or UUID. A
 source card's provider and ID land in the work item's `external_source` /
-`external_id`, with the card URL as a link, so a re-import finds it. Delivery adds
+`external_id`, with the card URL as a link, so a re-import finds it. Each work item
+created also joins the initiative that holds its project, when exactly one does;
+none is reported, not an error. Delivery adds
 the PR as a link and moves the work item to `Ready for Review`; nothing ever moves it
 to `Ready to Develop` — that is the human's call.
 

@@ -152,7 +152,8 @@ used: `project list`, `state list`, `label list`, `workitem retrieve` /
 `retrieve_by_identifier` / `list` / `create` / `update`, `workitem_link list` /
 `create`, `workitem_relation list` / `list_definitions` / `create`,
 `workitem_comment create`, `workitem_type list`, `project_estimate retrieve` /
-`list_points`. Not connected, or another workspace → stop and report which was needed.
+`list_points`, `initiative list` / `list_projects` / `manage_workitems` /
+`list_workitems`. Not connected, or another workspace → stop and report which was needed.
 There is no CLI fallback; do not construct API calls by hand. Plane takes UUIDs for
 project, state, label, parent and type: resolve each by name or identifier first.
 
@@ -162,7 +163,7 @@ initial state. A human decides when work is ready; a configured `initial_state` 
 said so.
 
 Comment: same content as the Linear sections, as `comment_html` (`<p>` per line,
-the QA steps as a list, nothing dropped). No comment in `review` mode.
+the QA steps as a list, nothing dropped), compact as under `### Create`. No comment in `review` mode.
 
 PR link, `plan` and `implementation` modes, under `tracker_status`, after a ready PR
 is delivered and before the transition: `workitem_link list`; the PR URL absent →
@@ -185,11 +186,22 @@ project's identifier (`LAW`) or UUID, resolved with `project list`. First,
 nothing, `blocked: Plane MCP on workspace <slug>, expected <tracker.workspace>`.
 Never create a project.
 
+**HTML is sent compact.** Every `description_html` and `comment_html` is one string
+with no whitespace or newline between tags and no wrapping `<div>`: Plane's editor
+turns each `\n` between tags into an empty paragraph or an empty list item. Shapes:
+`<h2>`/`<h3>` for headings, `<p>` per paragraph, `<ul><li><p>…</p></li></ul>` (or
+`<ol>`) for lists, `<ul data-type="taskList"><li data-type="taskItem"
+data-checked="false"><p>…</p></li></ul>` for `- [ ]` items, and a table as
+`<table><tbody><tr><th><p>…</p></th>…</tr><tr><td><p>…</p></td>…</tr></tbody></table>`.
+Inline `<strong>`, `<em>`, `<code>`, `<a href>` stay inline. Read back after the
+write: any `<p></p>`, `<li></li>` or `<li><p></p></li>` → rewrite it compact and
+read back again.
+
 | Draft field | Goes to |
 | --- | --- |
 | Title | `name` |
 | Type | the project's `Bug` / `Feature` / `Chore` label from `label list`. Absent → unmapped, say so. Never create a label or a work item type |
-| Problem + Goal + What to do + Acceptance criteria + QA / validation scenarios + Out of scope + Dependencies | `description_html` — the markdown converted to HTML, every heading, list and scenario table kept |
+| Problem + Goal + What to do + Acceptance criteria + QA / validation scenarios + Out of scope + Dependencies | `description_html` — the same sections, order and headings Linear gets as markdown, converted to compact HTML (above): `##` → `<h2>`, AC checkboxes → task list, the scenario table → `<table>` |
 | `Labels` | `labels`, UUIDs of labels the project already has |
 | Priority | `priority`: `P0` → `urgent`, `P1` → `high`, `P2` → `medium`, `P3` → `low` |
 | Size | `estimate_point`, only when the project's estimate (`project_estimate retrieve`) has `XS`–`XL` points by value (`list_points`). No estimate, or another scale → size unmapped |
@@ -218,10 +230,24 @@ carry another card URL of the same provider without this one — Jira keys and
 Shortcut numbers repeat across sites, so that is a collision, not a duplicate.
 Mismatch or collision → `blocked`, naming both, and create or link nothing. A hit:
 record it in `## Created` and create nothing.
-Otherwise create with those two fields set. Either way, `workitem_link list` and,
-when the card URL is absent, `workitem_link create` with it, `title` =
-`<Provider> <ID>`. That write failing → `— pending: source-link` on the item's
-`## Created` line, retried like any pending field.
+Otherwise create with those two fields set. The URL in the body is not the link.
+
+After each create — and on a source-card hit — in this order, each its own write,
+read back:
+
+1. **Source link** — only the work item that carries the card URL.
+   `workitem_link list`; the URL absent → `workitem_link create` with `url` = the
+   card URL and `title` = `Shortcut sc-<n>`, `Jira <KEY>` or
+   `GitHub <owner>/<repo>#<n>`; then `workitem_link list` again and confirm it is
+   there once. Present already → no write. Failing → `— pending: source-link`.
+2. **Initiative** — every work item created: a single item, an epic's parent and
+   each child. `initiative list`, then `list_projects` on each (paginate) to find
+   the ones holding the target project's UUID. Exactly one → `list_workitems` on
+   it; the work item absent → `manage_workitems` with `add_ids` = its UUID (it
+   returns nothing), then `list_workitems` again (paginate) and confirm it. None, or
+   initiatives off → no write and not an error: report `initiative: none for
+   <PROJECT>`. Several → add to none, report `initiative: ambiguous (<names>)`.
+   The write or its read-back failing → `— pending: initiative`.
 
 Epic: `parent-issue` — create the parent, then each child with `parent` = its UUID.
 `tracker.create.epic_kind: epic` → the project's `Epic` type from

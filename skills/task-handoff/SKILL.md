@@ -116,7 +116,7 @@ Read `handoff.allow` from `.shipit/config.json`. **Absent → `["branch", "commi
   `- #<local n or "parent"> — <ISSUE-ID> — <url>`, immediately after each creation,
   not in one batch at the end. A crash between two creations must still leave the
   ledger true. A field or relation write that fails after creation appends
-  `— pending: <priority|size|parent|source-link|dependency:<reference>>` to that line;
+  `— pending: <priority|size|parent|source-link|initiative|dependency:<reference>>` to that line;
   an unsupported/unmapped value is not pending,
   since a retry cannot fix a field the tracker does not have.
 - **Partial failure** — child 3 of 5 fails: the two already created stay recorded,
@@ -139,6 +139,8 @@ exact reason for anything short of completed. No preamble, no recap of the ticke
 - Issues created, one line per issue: local number, id, url. Plus the ones skipped
   as already present in `## Created`.
 - Priority/size fields: set, `unmapped`, or `pending`.
+- Plane only: the source link and the initiative of each work item — verified,
+  `pending`, `initiative: none for <PROJECT>` or `initiative: ambiguous (<names>)`.
 - Hierarchy/dependency relations: verified native, pending failed write, or
   unsupported/manual with exact endpoints. Text references are reported separately.
 - Initial status of each issue, and any correction needed.
