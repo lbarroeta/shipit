@@ -163,7 +163,10 @@ initial state. A human decides when work is ready; a configured `initial_state` 
 said so.
 
 Comment: same content as the Linear sections, as `comment_html` (`<p>` per line,
-the QA steps as a list, nothing dropped), compact as under `### Create`. No comment in `review` mode.
+the QA steps as `<ol><li><p>…</p></li></ol>`, nothing dropped), one string with no
+whitespace or newline between block tags and no wrapping `<div>` — each `\n` there
+becomes an empty paragraph. Text inside a block keeps its spaces. Read back: an
+empty `<p>` or `<li>` → rewrite it compact. No comment in `review` mode.
 
 PR link, `plan` and `implementation` modes, under `tracker_status`, after a ready PR
 is delivered and before the transition: `workitem_link list`; the PR URL absent →
@@ -187,8 +190,11 @@ nothing, `blocked: Plane MCP on workspace <slug>, expected <tracker.workspace>`.
 Never create a project.
 
 **HTML is sent compact.** Every `description_html` and `comment_html` is one string
-with no whitespace or newline between tags and no wrapping `<div>`: Plane's editor
-turns each `\n` between tags into an empty paragraph or an empty list item. Shapes:
+with no whitespace or newline between block tags (`h2`, `h3`, `p`, `ul`, `ol`, `li`,
+`table`, `tbody`, `tr`, `th`, `td`) and no wrapping `<div>`: Plane's editor turns
+each `\n` between them into an empty paragraph or an empty list item. Text inside a
+block keeps its spaces, around inline tags too (`<strong>Save</strong> <code>note</code>`).
+Shapes:
 `<h2>`/`<h3>` for headings, `<p>` per paragraph, `<ul><li><p>…</p></li></ul>` (or
 `<ol>`) for lists, `<ul data-type="taskList"><li data-type="taskItem"
 data-checked="false"><p>…</p></li></ul>` for `- [ ]` items, and a table as
