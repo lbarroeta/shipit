@@ -202,12 +202,22 @@ group `backlog`. No such state → create nothing and report it. Say which was u
 Source card: a draft whose `Source` is a client card URL (`task-import`) keeps it on
 the work item. Before creating, `workitem list` with `project_id`,
 `external_source` = the provider (`shortcut`, `jira`, `github-issues`) and
-`external_id` = the card's ID as unique across that provider: the story number for
-`shortcut` (`58586`), the issue key for `jira` (`CSMA-123`), `<owner>/<repo>#<n>`
-for `github-issues` — a bare number would match the same number in another repo.
-`HTTP 404` → no match. Anything else is the one matching work item — the MCP may
-fail to parse it as a page, and an error that echoes an `id` is still a hit; confirm
-it with `workitem retrieve`. A hit: record it in `## Created` and create nothing.
+`external_id` = the card's ID: the story number for `shortcut` (`58586`), the issue
+key for `jira` (`CSMA-123`), `<owner>/<repo>#<n>` for `github-issues` — a bare
+number would match the same number in another repo. The answer:
+
+- `HTTP 404` → no match.
+- A work item, or the MCP failing to parse one as a page with an `id` in the error
+  → a candidate.
+- Any other error (auth, permission, server) → `blocked` with the exact call;
+  create nothing.
+
+A candidate is a hit only when `workitem retrieve` shows this project, this
+`external_source` and this `external_id`, and its `workitem_link list` does not
+carry another card URL of the same provider without this one — Jira keys and
+Shortcut numbers repeat across sites, so that is a collision, not a duplicate.
+Mismatch or collision → `blocked`, naming both, and create or link nothing. A hit:
+record it in `## Created` and create nothing.
 Otherwise create with those two fields set. Either way, `workitem_link list` and,
 when the card URL is absent, `workitem_link create` with it, `title` =
 `<Provider> <ID>`. That write failing → `— pending: source-link` on the item's
