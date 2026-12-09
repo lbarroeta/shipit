@@ -158,7 +158,8 @@ project, state, label, parent and type: resolve each by name or identifier first
 
 **Never move a work item to `Ready to Develop`** — not as a transition, not as an
 initial state. A human decides when work is ready; a configured `initial_state` of
-`Ready to Develop` is ignored in favour of the project's default state, and said so.
+`Ready to Develop` is ignored in favour of the fallback state under `### Create`, and
+said so.
 
 Comment: same content as the Linear sections, as `comment_html` (`<p>` per line,
 the QA steps as a list, nothing dropped). No comment in `review` mode.
@@ -179,8 +180,10 @@ Already at review / do not downgrade: `Ready for Review`, `In Review`, `Accepted
 ### Create
 
 Target: `tracker.workspace` and `tracker.create.project` are required — the
-project's identifier (`LAW`) or UUID, resolved with `project list`. Never create a
-project.
+project's identifier (`LAW`) or UUID, resolved with `project list`. First,
+`workspace retrieve` → `slug` must equal `tracker.workspace`; another slug → create
+nothing, `blocked: Plane MCP on workspace <slug>, expected <tracker.workspace>`.
+Never create a project.
 
 | Draft field | Goes to |
 | --- | --- |
@@ -192,17 +195,23 @@ project.
 | Size | `estimate_point`, only when the project's estimate (`project_estimate retrieve`) has `XS`–`XL` points by value (`list_points`). No estimate, or another scale → size unmapped |
 
 State: `tracker.create.initial_state` (default `Backlog`), matched by name against
-the project's `state list`. No match, or `Ready to Develop` → the state with
-`default: true`, and say so.
+the project's `state list`. No match, or `Ready to Develop` → the fallback: the
+state with `default: true`, unless it is `Ready to Develop`, then the first state in
+group `backlog`. No such state → create nothing and report it. Say which was used.
 
 Source card: a draft whose `Source` is a client card URL (`task-import`) keeps it on
 the work item. Before creating, `workitem list` with `project_id`,
 `external_source` = the provider (`shortcut`, `jira`, `github-issues`) and
-`external_id` = the card's ID (`58586`). `HTTP 404` → no match. Anything else is the
-one matching work item — the MCP may fail to parse it as a page, and an error that
-echoes an `id` is still a hit; confirm it with `workitem retrieve`. A hit: record it
-in `## Created`, create nothing. Otherwise create with those two fields set, then
-`workitem_link create` with the card URL, `title` = `<Provider> <ID>`.
+`external_id` = the card's ID as unique across that provider: the story number for
+`shortcut` (`58586`), the issue key for `jira` (`CSMA-123`), `<owner>/<repo>#<n>`
+for `github-issues` — a bare number would match the same number in another repo.
+`HTTP 404` → no match. Anything else is the one matching work item — the MCP may
+fail to parse it as a page, and an error that echoes an `id` is still a hit; confirm
+it with `workitem retrieve`. A hit: record it in `## Created` and create nothing.
+Otherwise create with those two fields set. Either way, `workitem_link list` and,
+when the card URL is absent, `workitem_link create` with it, `title` =
+`<Provider> <ID>`. That write failing → `— pending: source-link` on the item's
+`## Created` line, retried like any pending field.
 
 Epic: `parent-issue` — create the parent, then each child with `parent` = its UUID.
 `tracker.create.epic_kind: epic` → the project's `Epic` type from

@@ -106,7 +106,8 @@ Passed to `task-create` with the request, for every sentence it writes:
    - `Source: <card url>`, and the card URL and ID as board-survey search terms,
      so a card imported before is found as a duplicate. A `plane` target is
      also searched by `external_source` = the provider and `external_id` = the
-     card ID (`workitem list`), which is how `task-handoff` stamps what it
+     card's provider-unique ID (`workitem list`; `<owner>/<repo>#<n>` for GitHub,
+     per `tracker-writes.md § plane`), which is how `task-handoff` stamps what it
      creates there;
    - the Voice rules above;
    - the target block, when it is `import`, for `task-create` to read in place

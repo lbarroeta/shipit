@@ -116,7 +116,7 @@ Read `handoff.allow` from `.shipit/config.json`. **Absent → `["branch", "commi
   `- #<local n or "parent"> — <ISSUE-ID> — <url>`, immediately after each creation,
   not in one batch at the end. A crash between two creations must still leave the
   ledger true. A field or relation write that fails after creation appends
-  `— pending: <priority|size|parent|dependency:<reference>>` to that line;
+  `— pending: <priority|size|parent|source-link|dependency:<reference>>` to that line;
   an unsupported/unmapped value is not pending,
   since a retry cannot fix a field the tracker does not have.
 - **Partial failure** — child 3 of 5 fails: the two already created stay recorded,
