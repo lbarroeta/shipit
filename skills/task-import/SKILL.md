@@ -107,7 +107,9 @@ Passed to `task-create` with the request, for every sentence it writes:
    - the request: the card's title, description, the comments that change it,
      and its attachment/link URLs to list under `Problem`;
    - the card's type and priority as the client's stated values — evidence for
-     the rating, not a `--priority` override;
+     the rating, not a `--priority` override. A card the client typed as a bug
+     (Shortcut `story_type: bug`, Jira issue type `Bug`, a GitHub `bug` label) is
+     drafted as **Bug**, so the target gets its bug type or label;
    - `Source: <card url>`, and the card URL and ID as board-survey search terms,
      so a card imported before is found as a duplicate. A `plane` target is
      also searched by `external_source` = the provider and `external_id` = the

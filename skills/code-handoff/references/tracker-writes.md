@@ -200,7 +200,7 @@ read back again.
 | Draft field | Goes to |
 | --- | --- |
 | Title | `name` |
-| Type | the project's `Bug` / `Feature` / `Chore` label from `label list`. Absent → unmapped, say so. Never create a label or a work item type |
+| Type | `Bug` → the project's label named `Bug`, matched by name in `label list`, added to `labels` and read back. The project has none → no label, report `type: no Bug label in <PROJECT>`. `Feature` / `Chore` → no type label. Never create a label or a work item type |
 | Problem + Goal + What to do + Acceptance criteria + QA / validation scenarios + Out of scope + Dependencies | `description_html` — the same sections, order and headings Linear gets as markdown, converted to compact HTML (above): `##` → `<h2>`, AC checkboxes → task list, the scenario table → `<table>` |
 | `Labels` | `labels`, UUIDs of labels the project already has |
 | Priority | `priority`: `P0` → `urgent`, `P1` → `high`, `P2` → `medium`, `P3` → `low` |

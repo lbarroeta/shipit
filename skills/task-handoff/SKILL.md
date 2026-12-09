@@ -139,8 +139,9 @@ exact reason for anything short of completed. No preamble, no recap of the ticke
 - Issues created, one line per issue: local number, id, url. Plus the ones skipped
   as already present in `## Created`.
 - Priority/size fields: set, `unmapped`, or `pending`.
-- Plane only: the source link and the initiative of each work item — verified,
-  `pending`, `initiative: none for <PROJECT>` or `initiative: ambiguous (<names>)`.
+- Plane only: the source link, the initiative and the `Bug` label of each work
+  item — verified, `pending`, `initiative: none for <PROJECT>`,
+  `initiative: ambiguous (<names>)` or `type: no Bug label in <PROJECT>`.
 - Hierarchy/dependency relations: verified native, pending failed write, or
   unsupported/manual with exact endpoints. Text references are reported separately.
 - Initial status of each issue, and any correction needed.
