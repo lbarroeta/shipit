@@ -349,7 +349,7 @@ Then `/shipit:code-plan` creates a worktree per task at `../worktrees/<repo>/<sl
 writes the plan inside it. Three things make that safe:
 
 - **Collision detection.** Before finalizing its file list, `code-plan` reads the `Files`
-  table of every active worktree's plan and intersects paths. Overlap is reported with
+  table of every other checkout's plan — the main one included — and intersects paths. Overlap is reported with
   the worktree that claims it, and the decision — sequence, narrow, or proceed — is
   recorded in the plan.
 - **Shared graph.** Graph output is usually excluded via `.git/info/exclude`, so a fresh worktree has none.

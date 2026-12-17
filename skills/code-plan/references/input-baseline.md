@@ -7,7 +7,9 @@ gaps so the implementer can distinguish accepted requirements from inference.
 
 Read the user request or task draft, Goal (legacy `Outcome` accepted), original AC
 IDs and QA scenarios, scope boundaries, prerequisite conditions/evidence, and
-accepted decisions. Resolve referenced issues and current updates via the
+accepted decisions. A plan already at the target path is a source too: keep its
+accepted decisions, answered blockers and human edits that still hold; never
+overwrite it unread. Resolve referenced issues and current updates via the
 configured tracker. Apply readiness before the Planning status transition. Do
 not treat inaccessible inputs as empty or silently replace a source requirement.
 
