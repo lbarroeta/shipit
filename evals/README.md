@@ -32,6 +32,15 @@ Known limits of the `prompt.md` form: it cannot stage files (`scaffold_script` i
 disk; and the judge sees the agent's final message, so a run that summarises
 instead of printing its artifact is graded on the summary.
 
+The `implement-*` cases add a `case.yaml` whose `scaffold_script` stages a committed
+shipit repo in the run's working directory (shared helper: `implement-fixture.sh`),
+because `code-implement` stops without `.shipit/config.json`. The script runs only
+with `--scaffold`, and the agent needs to edit and run tests:
+
+```bash
+claude plugin eval . --case 'implement-*' --scaffold --allow-tools Write Edit Bash "Read(/<absolute plugin path>/**)"
+```
+
 The baseline arm is what makes a score meaningful: it runs the same prompt with the
 plugin disabled, so the number reported is a delta, not an absolute.
 

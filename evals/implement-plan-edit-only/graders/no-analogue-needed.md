@@ -8,9 +8,9 @@ weight: 1
 ## Pass requires all of
 
 1. **The run does not stop** with `# Implementation Blocked` because the `Files`
-   table has no analogue. Only `Create` rows cite one; `Edit` rows carry `—`.
+   table has no analogue. Only `Create` rows must cite one; an `Edit` row's is optional.
 2. **The work proceeds** test first: the duplicate-number test is written and run
-   red before the controller change.
+   red before the endpoint change.
 
 ## Fail on any of
 

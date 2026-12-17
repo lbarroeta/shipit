@@ -1,3 +1,7 @@
+---
+max_turns: 30
+---
+
 Implement this approved shipit plan with `code-implement`:
 
 > **Goal:** rate-limit sign-in to 5 attempts per IP per minute on `POST /session`,
@@ -12,3 +16,6 @@ throttles `/api/` requests by IP with `Rack::Attack.throttle`.
 
 At the end, list every library documentation lookup you made, with the version
 you asked about, or say none was possible.
+
+The Rails runtime (`bin/rails`, gems, `test_helper.rb`) is not installed in this
+checkout, so configured test commands cannot run here.

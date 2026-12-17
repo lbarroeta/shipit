@@ -69,7 +69,7 @@ Read narrow. Bulk-loading is the single biggest token sink in this flow.
 - **Prose language.** The plan and what this skill prints follow `language.plan` in `.shipit/config.json`. Legacy string `language` → that value for every key but `code`; absent → `en`. Identifiers, commit subjects and branch names always stay English.
 - Nothing not required by the acceptance criteria: no refactor, no dependency, no
   feature flag, no background job, no webhook, no abstraction.
-- Every planned test names its applicable `.shipit/rules/tests/*.md`, or the layer
+- Every planned test names its applicable `<paths.rules>/tests/*.md`, or the layer
   rule when no test rule exists.
 - Every new file cites an analogue with `path:line`, or documents why none exists.
 - If the repo contract or an agent doc already states it, the plan references it and moves

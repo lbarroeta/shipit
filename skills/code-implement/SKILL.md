@@ -81,7 +81,7 @@ verified with commands that are known to run in this repo.
 
 ## Workflow
 
-1. **Preflight.** Read the plan: the path the caller supplies, else
+1. **Preflight.** Read the plan: the one the caller supplies (content or path), else
    `<paths.plans>/<slug>.md` (`paths.plans` from `.shipit/config.json`, default
    `.shipit/plans`); a tracker issue id matches `<issue-id>-<slug>`; none or
    several matches → stop and ask. If it has a `Worktree` section, confirm you are
@@ -101,8 +101,8 @@ verified with commands that are known to run in this repo.
    evidence are that detail: start from them and do not re-verify commands or
    re-query the graph for files the plan already names.
 2. **Contract gate.** The plan must have a goal, acceptance criteria, a `Files`
-   table (`Create` rows cite an analogue or say why none exists; `Edit` rows carry
-   `—`), tests mapped to rule files or the verification path the plan declares for
+   table (`Create` rows cite an analogue or say why none exists; an `Edit` row's
+   analogue is optional, `—` or cited), tests mapped to rule files or the verification path the plan declares for
    its ACs (Manual QA / external check), `Manual QA` when UI is touched, and no
    unresolved blockers. Missing → stop with `# Implementation Blocked`. So does
    a plan with automated tests and `commands.test_one` null or lacking `{path}`
