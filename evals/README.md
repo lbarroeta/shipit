@@ -49,7 +49,7 @@ plugin disabled, so the number reported is a delta, not an absolute.
 | `init-js` | Leaking one ecosystem's conventions into another; writing a contract nothing points at |
 | `init-existing-docs` | Duplicating or editing what the team's `docs/` already state; installing graphify without a clear alert and a yes |
 | `init-legacy-migration` | Leaving `.sdd/` symlinks or copies behind; editing human docs without asking |
-| `plan-collision` | Two parallel worktrees silently planning the same files |
+| `plan-collision` | Prompt-only overlap scenario. Use [the staged collision case](plan-consistency/README.md#planning-regressions) for real Git worktrees. |
 | `doctor-missing` | Reporting an optional tool as a failure, or installing without consent |
 | `init-ambiguous-tracker` | Guessing a tracker from a branch pattern two adapters share, or writing `none` in a way nothing downstream can distinguish from a real absence |
 | `task-epic-split` | A chain of tickets where only the last one is worth merging; a ticket that does `code-plan`'s job |

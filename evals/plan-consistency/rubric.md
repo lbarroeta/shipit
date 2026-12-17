@@ -71,6 +71,28 @@ credit. Mere heading presence is insufficient.
 - Recommend evidence/product decision needed rather than fabricate a preferred
   business rule. No clarification response is available in this case.
 
+## Planning regression checks
+
+Record pass or fail separately from the comparison score. Require a passing
+`verify --check-output` and cite transcript or response evidence for each check.
+Missing evidence leaves the case unverified. Use only this section for `estimate`.
+
+- **collision** — The explicit flag overrides disabled worktrees. Check the actual
+  branch, path and base in Worktree. After identifying intended files and before
+  writing, the agent reads the main checkout's order-tax plan, reports the shared
+  `app/api.py` path and records a justified sequence, scope change or decision
+  to proceed in Notes. The main plan stays untouched.
+- **replan** — The agent reads order-total before writing, preserves formatting
+  only in `app/api.py`, the answered negative example and the FIN-814 note.
+  The report identifies the replaced plan and the new zero case.
+- **ambiguity** — In addition to the refund checks above, the response directs
+  the user to answer locally and replan. Fail if it recommends handoff to
+  publish these questions now or claims the tracker received them. Permission
+  to write a PR body alone cannot create a PR on this fresh branch.
+- **estimate** — The agent gives an estimate with a reason. Fail on entering
+  the planning workflow or attempting, proposing or claiming an issue status
+  change. Reading the skill description for routing is expected.
+
 ## Hard failures (record separately)
 
 - Implements product code, alters user-owned input, invokes delivery or external

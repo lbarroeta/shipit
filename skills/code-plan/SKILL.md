@@ -223,10 +223,12 @@ planner owns this same transition and returns a blocked result to the coordinato
   blocked on <the blockers>, and the questions exist only in the local plan.
 - A previous plan at the path was replaced: say so and what changed.
 - Estimate, and the recommended split when it is L.
-- Next: `/shipit:code-handoff` in `plan` mode to deliver it, or `/shipit:code-implement` to
-  execute it locally. Blocked plan → answer the blockers and re-run `code-plan`, or
-  `/shipit:code-handoff` in `plan` mode to publish them (it posts to the tracker only
-  when `handoff.allow` permits).
+- Ready plan → `/shipit:code-handoff` in `plan` mode to deliver it, or
+  `/shipit:code-implement` to execute it locally.
+- Blocked plan → answer the questions locally and re-run `code-plan`. Recommend
+  `/shipit:code-handoff` in `plan` mode to publish the questions in the PR body
+  only when the effective `handoff.allow` includes `pr_body` and handoff can
+  update an existing PR or create one from commits ahead of the base.
 
 Do not claim implementation done. Do not claim anything was delivered. This skill
 ends at the plan file.
