@@ -30,8 +30,8 @@ Read narrow. Bulk-loading is the single biggest token sink in this flow.
 - Required: the request, `.shipit/config.json`, and `.shipit/conventions.md`.
 - Required: `../task-next/references/readiness-policy.md` for Goal relevance and
   prerequisites; apply it before any Planning status transition.
-- Required: the `.shipit/rules/<layer>.md` for each layer touched, and the
-  `.shipit/rules/tests/<kind>.md` for each test planned. Only those.
+- Required: the `<paths.rules>/<layer>.md` for each layer touched, and the
+  `<paths.rules>/tests/<kind>.md` for each test planned. Only those.
 - Required: `references/input-baseline.md` for explicit inputs and repo state.
 - Required: `references/ambiguity-policy.md` for decision precedence and blockers.
 - Required only when several or dependent essential gaps are open:
