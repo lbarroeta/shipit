@@ -1,6 +1,6 @@
 ---
 name: code-plan
-description: Use when planning, scoping, estimating, or breaking down a ticket, issue, bug, or feature request into an implementable contract. Works in the current checkout by default; isolated worktrees are opt-in via `worktree.enabled` or a `--worktree` flag. Do not use for implementation, and not for git or PR delivery — that is `code-handoff`.
+description: Use when planning or breaking down a ticket, issue, bug, or feature request into an implementable contract; starting a plan moves the tracker issue to In Progress. Works in the current checkout by default; isolated worktrees are opt-in via `worktree.enabled` or a `--worktree` flag. Do not use for implementation, and not for git or PR delivery — that is `code-handoff`.
 metadata:
   input: request
   output: sdd-plan
@@ -54,9 +54,10 @@ Read narrow. Bulk-loading is the single biggest token sink in this flow.
   file, then the `.shipit/design-system.md` sections it points to for the surface and
   components involved. A layer rule's `shipit:design` block is the cue. Backend-only
   → never; not even a glance.
-- Optional: `references/worktree-protocol.md` **only when `worktree.enabled` is true**,
-  or just its *Collision check* section when other worktrees exist. Default is
-  false — do not read the rest otherwise.
+- Optional: `references/worktree-protocol.md` **only when worktrees are on for this
+  run** (`worktree.enabled` true or `--worktree` in the request, and no
+  `--no-worktree`), or just its *Collision check* section when other worktrees
+  exist. Default is off — do not read the rest otherwise.
 - Never: every rule file at once, every agent doc, a whole graph report.
 - No `.shipit/config.json` → stop and say: run `/shipit:init` first, which also
   migrates a legacy `.sdd/`. Do not detect the stack inline; that is `init`'s job
@@ -94,7 +95,7 @@ Read narrow. Bulk-loading is the single biggest token sink in this flow.
   push, PR writes, tracker comments and issue creation are not.
 - Never create a worktree unless asked: `worktree.enabled` true, or `--worktree` in
   the request. Otherwise plan in the current checkout and mention worktrees only
-  for step 3's collisions. `--no-worktree` overrides `enabled: true`.
+  for step 7's collisions. `--no-worktree` overrides `enabled: true`.
 
 ## Planning status
 
@@ -133,7 +134,10 @@ planner owns this same transition and returns a blocked result to the coordinato
 ## Workflow
 
 1. **Preflight.** Load `.shipit/config.json`. Parse the request: goal, acceptance
-   criteria, out-of-scope, layers touched. Derive the slug. A `task-create` draft at
+   criteria, out-of-scope, layers touched. Derive the slug. A plan already at the
+   target path (step 11) is prior input: read it, keep its accepted decisions,
+   answered blockers and human edits that still hold against current evidence, and
+   never overwrite it unread. A `task-create` draft at
    `<paths.tasks>/<slug>.md` is a valid request source — read it instead of asking
    the user to restate it, and take the issue id from its `## Created` block.
    Revalidate the **Goal**, current project/repo relevance and actual need against
@@ -150,15 +154,10 @@ planner owns this same transition and returns a blocked result to the coordinato
 2. **Worktree — skip unless opted in.** A `--worktree` / `--no-worktree` flag in the
    request wins over the config; otherwise read `worktree.enabled`. Off (the
    default), key absent, or not a git repo → plan in the current checkout; read no
-   protocol section beyond step 3's. On → `references/worktree-protocol.md`: create or reuse
-   `<worktree.root>/<slug>`, share the graph, run setup. Failure is reported, not
-   fatal — fall back to the current checkout.
-3. **Collision check.** Whenever other worktrees exist, even under `--no-worktree`:
-   a `run` session already sits in its own worktree. Same reference, collision
-   section. Read the `Files` table of every active worktree's plan and intersect
-   paths. Overlap → warn with the worktree and the shared paths before going
-   further.
-4. **Discovery.** `references/discovery-protocol.md`. `graph` non-null in
+   protocol section beyond step 7's. On → `references/worktree-protocol.md`: create
+   or reuse `<worktree.root>/<slug>`, share the graph, run setup. Failure is
+   reported, not fatal — fall back to the current checkout.
+3. **Discovery.** `references/discovery-protocol.md`. `graph` non-null in
    `config.json` → run its `query` / `explain` / `path` strings verbatim *before*
    any `rg`; `rg` is the fallback, not the default. `graph: null` but a graphify
    graph on disk → stale config, protocol § 0 covers it. Find one analogue per new
@@ -168,10 +167,10 @@ planner owns this same transition and returns a blocked result to the coordinato
    `Diagnosis`; no red-capable loop → blocked, not planned. A loop file stays
    untracked and is named in `Diagnosis`.
    Stop when the evidence criteria are met, not after a fixed number of searches.
-5. **Responsibilities.** Place each responsibility under `senior-stance.md` § Design
+4. **Responsibilities.** Place each responsibility under `senior-stance.md` § Design
    principles: the unit that owns it, the extension point it uses, the collaborators
    it receives. The result shapes the `Files` table and `Decisions`.
-6. **Spec contract.** Connect each source AC to verified behavior, exact proposed
+5. **Spec contract.** Connect each source AC to verified behavior, exact proposed
    files/symbols and observable validation. Preserve business rules, failure
    conditions, authorization/scoping and UI states when frontend. Walk each AC
    through `output-contract.md` § Failure paths; every kept row gets a decided
@@ -181,9 +180,15 @@ planner owns this same transition and returns a blocked result to the coordinato
    ambiguity. A new term, or a `Decisions` entry that is hard to reverse,
    surprising and a real trade-off, becomes a proposed patch in `Docs impact`
    per `domain-model.md`.
-7. **Scope gate.** Run the ladder over the `Files` table. Every `Create` row
+6. **Scope gate.** Run the ladder over the `Files` table. Every `Create` row
    passes rungs 1–4 or it does not ship. What the gate rejects goes to
    `Out of scope` as `skipped: <X>, add when <Y>`.
+7. **Collision check.** Whenever `git worktree list` reports another checkout, even
+   under `--no-worktree`:
+   a `run` session already sits in its own worktree. Same reference, collision
+   section. Read the `Files` table of every other checkout's plan and intersect
+   paths with this plan's. Overlap → warn with the worktree and the shared paths,
+   and record the choice in `Notes`.
 8. **Ambiguity.** `references/ambiguity-policy.md`. Several or dependent
    essential gaps → `../../references/grilling.md` rounds first. Essential gap
    left → blocked artifact and precise question. Nonessential bounded gap →
@@ -197,7 +202,7 @@ planner owns this same transition and returns a blocked result to the coordinato
     not line count. L → fill `Change size` and say in the final report that a
     split is recommended.
 11. **Write.** `<paths.plans>/<slug>.md` from `assets/plan-template.md`, in the
-    current checkout — or inside the worktree when step 2 created one.
+    current checkout — or inside the worktree when step 2 created or reused one.
 12. **Self-check.** Recheck the baseline and run `output-contract.md`'s checks. Never emit the
     checklist into the plan. Fix before reporting done.
 
@@ -213,10 +218,17 @@ planner owns this same transition and returns a blocked result to the coordinato
 - Tracker status: verified transition, preserved current state, or skipped (no
   issue / adapter `none`); any failure is a blocker, never success.
 - Collisions found with in-flight worktrees, when there were any to check.
-- Blockers, or assumptions taken.
+- Blockers, or assumptions taken. A blocked plan whose issue is `In Progress`
+  (moved now or already there) says so: the issue stays `In Progress` while
+  blocked on <the blockers>, and the questions exist only in the local plan.
+- A previous plan at the path was replaced: say so and what changed.
 - Estimate, and the recommended split when it is L.
-- Next: `/shipit:code-handoff` in `plan` mode to deliver it, or `/shipit:code-implement` to
-  execute it locally.
+- Ready plan → `/shipit:code-handoff` in `plan` mode to deliver it, or
+  `/shipit:code-implement` to execute it locally.
+- Blocked plan → answer the questions locally and re-run `code-plan`. Recommend
+  `/shipit:code-handoff` in `plan` mode to publish the questions in the PR body
+  only when the effective `handoff.allow` includes `pr_body` and handoff can
+  update an existing PR or create one from commits ahead of the base.
 
 Do not claim implementation done. Do not claim anything was delivered. This skill
 ends at the plan file.

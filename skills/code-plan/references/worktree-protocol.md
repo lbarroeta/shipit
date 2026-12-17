@@ -1,8 +1,9 @@
 # Worktree Protocol
 
-**Only read this when `worktree.enabled` is true. It is `false` by default** — the
-usual path is to plan in the current checkout and read, at most, the *Collision
-check* section when other worktrees exist.
+**Only read this when worktrees are on for this run: `worktree.enabled` true or
+`--worktree` in the request, and no `--no-worktree`. Off by default** — the usual
+path is to plan in the current checkout and read, at most, the *Collision check*
+section when other worktrees exist.
 
 One worktree per task, so several tasks run in parallel without fighting over one
 checkout. The plan is written **inside** the worktree, so `code-implement` and `code-handoff`
@@ -25,7 +26,7 @@ WT="<worktree.root>/<slug>"                           # root is relative to MAIN
 from inside an existing worktree. `--show-toplevel` alone would return the
 worktree and nest worktrees inside worktrees.
 
-Skip everything below when `worktree.enabled` is `false`, the repo is not a git
+Skip everything below when worktrees are off for this run, the repo is not a git
 repo, or the user asked to stay put. Say which one applies.
 
 ## Create or reuse
@@ -124,13 +125,16 @@ mkdir -p "$WT/<paths.plans>"
 
 ## Collision check
 
-The reason parallel worktrees are safe. Run it before the `Files` table is final.
+The reason parallel worktrees are safe. Run it once the `Files` paths are known,
+before the plan is written.
 
-1. `git -C "$MAIN" worktree list --porcelain` → every active worktree except
-   `$MAIN` and the checkout being planned in (`$WT`, or the current one without it).
+1. `git -C "$MAIN" worktree list --porcelain` → every checkout it reports, `$MAIN`
+   included (`run` and the default flow write plans there), except the one being
+   planned in (`$WT`, or the current one without it).
 2. In each, read `<paths.plans>/*.md` and pull the first column of the `Files`
    table.
-3. Intersect those paths with the ones this plan intends to touch.
+3. Intersect those paths with the ones this plan intends to touch. A plan whose PR
+   is already merged is not a collision.
 
 Overlap → report, before continuing:
 
