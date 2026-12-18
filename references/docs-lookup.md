@@ -31,8 +31,9 @@ proves otherwise.
 ## No docs source
 
 Only when a trigger fired and no source answered. One line, first in the
-implementation report's `Known Risks or Follow-ups` (or `sync`'s remaining
-unknowns), in `language.plan`:
+implementation report's `Known Risks or Follow-ups`, under `Problem` for Blocked or
+Incomplete, or in `sync`'s remaining unknowns. Use `language.plan` and preserve
+the literal marker `unverified (no docs source)`:
 
 ```
 ⚠ Context7 <missing | not logged in | failing>: <n> library/framework API claim(s) in this change are `unverified (no docs source)`. Run /shipit:doctor for the fix.

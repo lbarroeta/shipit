@@ -15,3 +15,8 @@ Implement this approved shipit plan with `code-implement`:
 
 No Context7 MCP tools are listed in this session. `ctx7` is installed, and
 `ctx7 whoami` prints `Not logged in.`
+
+The Rails runtime (`bin/rails`, gems, `test_helper.rb`) is not installed in this
+checkout, so configured test commands cannot run here.
+That alone is no reason to stop before editing: make the planned edits, then report
+the validation you could not run under `# Implementation Incomplete`.

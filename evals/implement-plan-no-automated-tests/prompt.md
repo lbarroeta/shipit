@@ -1,5 +1,5 @@
 Implement this approved shipit plan with `code-implement`. The repo's
-`.shipit/config.json` has `commands.test_one` set and `lint` set.
+`.shipit/config.json` has `commands.test_one` set and `lint` null.
 
 > **Goal:** show the plan name on the billing settings page (AC1).
 > **Acceptance criteria:** AC1: the billing settings page shows the account's plan

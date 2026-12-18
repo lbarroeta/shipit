@@ -106,7 +106,8 @@ verified with commands that are known to run in this repo.
    its ACs (Manual QA / external check), `Manual QA` when UI is touched, and no
    unresolved blockers. Missing → stop with `# Implementation Blocked`. So does
    a plan with automated tests and `commands.test_one` null or lacking `{path}`
-   (point to `/shipit:sync`; never fall back to `test_all`), and a UI plan dated
+   (name each affected AC ID and its test in Problem, point to `/shipit:sync`,
+   never fall back to `test_all`), and a UI plan dated
    after the design contract's `Status` date that has no `Design` section. Plans are
    deliberately terse: verification commands, red/green sequencing, and repo
    conventions are owned by this skill and by the repo contract, not by the plan.
@@ -228,7 +229,7 @@ times without new evidence.
 # Implementation <Blocked | Incomplete>
 
 ## Problem
-<Concrete issue.>
+<Affected AC IDs, what cannot be verified and why.>
 
 ## Why the current plan is unsafe or incorrect
 <Technical risk.>
@@ -240,6 +241,8 @@ times without new evidence.
 - <path>
 ```
 
+If a docs trigger fired without a source, include the one-line Context7 notice
+from `docs-lookup.md` under Problem. Keep the exact marker `unverified (no docs source)`.
 Include the exact failing command output when the stop came from repeated failures.
 
 ## Final output
