@@ -17,17 +17,19 @@ verified with commands that are known to run in this repo.
 ## Context budget
 
 - Required: the full plan, `.shipit/config.json`, `.shipit/conventions.md`.
-- Required: the `.shipit/rules/<layer>.md` for each layer the plan touches, and the
-  `.shipit/rules/tests/<kind>.md` for each test it plans. Only those.
+- Required: the rule files under `<paths.rules>` the plan's `Baseline` and `Tests`
+  rule column cite, plus `layers[].rule` for each touched dir. Only those — but a
+  support change in a layer the plan did not name loads that layer's rule first.
 - Required: `../../references/lean-ladder.md`, relative to this skill directory.
 - Required: `../../references/senior-stance.md` — idiom, framework features and
   failure modes of the detected stack, test quality, operability, SOLID and Clean
-  Code.
+  Code. Installed versions come from `.shipit/stack.md` (touched stack's rows only).
 - Required: `references/validation-standards.md`. Every run validates.
 - Required only when the plan has `Diagnosis`: `../../references/bug-diagnosis.md`,
   Phases 3–6.
-- Required when `.shipit/glossary.md` exists: the terms the plan's `Files` name,
-  per `../../references/domain-model.md`.
+- Required when `.shipit/glossary.md` exists: the terms the plan's `Files` name.
+  Any `.shipit/decisions/` record the plan cites, glossary or not. Both per
+  `../../references/domain-model.md`; nothing broader.
 - Required only when the plan touches UI and `<paths.rules>/design.md` exists:
   that file, and the `.shipit/design-system.md` sections the plan's `Design` names.
   Backend-only → never.
@@ -40,10 +42,14 @@ verified with commands that are known to run in this repo.
   version, or a check failing on an API assumption.
 - Never bulk-load every rule file or every agent doc. Resolve symlinked docs once.
 - If a rule was skipped, do not claim compliance with it.
+- No `.shipit/config.json` → stop and say: run `/shipit:init` first. A rule file the
+  plan cites that no longer exists → stop and point to `/shipit:sync`. Never
+  improvise from a missing rule.
 
 ## Hard rules
 
-- Require an approved plan. Missing → stop and ask.
+- Require an approved plan. Missing → stop and ask. Standalone, the user invoking
+  this skill on a plan with no `Blockers` section is the approval.
   In a coordinated `shipit:run`, an explicit user request to execute the fetched
   issue authorizes the plan within its acceptance criteria after the coordinator's
   contract check. Require that recorded request and scope in the delegation;
@@ -58,8 +64,9 @@ verified with commands that are known to run in this repo.
 - **No fake validation.** "Passed" only when the command actually ran and exited 0.
 - No more than 3 attempts on the same failing test, lint, or check without new
   evidence. After that, stop and report.
-- Never run `git commit`, `git push`, or a PR command. Delivery happens only by
-  invoking `code-handoff`, and what it then does is `handoff.allow`'s call — with
+- Never run `git commit`, `git push`, or a PR command. Delivery is
+  `code-handoff`'s, invoked by the user or `run`, never by this skill; what it then
+  does is `handoff.allow`'s call — with
   `tracker_comment` withheld, the QA steps stay in the report for the user to post.
 - **Comment only what the code cannot say.** Match the file's existing comment
   density — neighbouring functions carry none, yours carries none. No comment
@@ -74,10 +81,13 @@ verified with commands that are known to run in this repo.
 
 ## Workflow
 
-1. **Preflight.** Read the plan. If it has a `Worktree` section, confirm you are in
-   the worktree it names — wrong location is the most common way this run edits the
-   wrong branch. No such section → the current checkout is correct; do not create a
-   worktree and do not go looking for one. Check
+1. **Preflight.** Read the plan: the one the caller supplies (content or path), else
+   `<paths.plans>/<slug>.md` (`paths.plans` from `.shipit/config.json`, default
+   `.shipit/plans`); a tracker issue id matches `<issue-id>-<slug>`; none or
+   several matches → stop and ask. If it has a `Worktree` section, confirm you are
+   in the worktree it names — wrong location is the most common way this run edits
+   the wrong branch. No such section → the current checkout is correct; do not
+   create a worktree and do not go looking for one. Check
    `git status` and detect changes you did not make. Inspect only the files the
    plan names. If it has `Baseline`, compare the recorded revision and relevant
    dirty state with the current checkout; inspect relevant drift before trusting
@@ -91,11 +101,17 @@ verified with commands that are known to run in this repo.
    evidence are that detail: start from them and do not re-verify commands or
    re-query the graph for files the plan already names.
 2. **Contract gate.** The plan must have a goal, acceptance criteria, a `Files`
-   table with analogues, tests mapped to rule files, `Manual QA` when UI is
-   touched, and no unresolved blockers. Missing → stop with
-   `# Implementation Blocked`. Plans are deliberately terse: verification commands,
-   red/green sequencing, and repo conventions are owned by this skill and by
-   the repo contract, not by the plan. Their absence is correct, not a gap. Verify each AC
+   table (`Create` rows cite an analogue or say why none exists; an `Edit` row's
+   analogue is optional, `—` or cited), tests mapped to rule files or the verification path the plan declares for
+   its ACs (Manual QA / external check), `Manual QA` when UI is touched, and no
+   unresolved blockers. Missing → stop with `# Implementation Blocked`. So does
+   a plan with automated tests and `commands.test_one` null or lacking `{path}`
+   (name each affected AC ID and its test in Problem, point to `/shipit:sync`,
+   never fall back to `test_all`), and a UI plan dated
+   after the design contract's `Status` date that has no `Design` section. Plans are
+   deliberately terse: verification commands, red/green sequencing, and repo
+   conventions are owned by this skill and by the repo contract, not by the plan.
+   Their absence is correct, not a gap. Verify each AC
    has a change or already-met behavior and observable validation, including
    affected consumers/regressions. Missing new section names or explicit AC links
    in a legacy plan alone is not a blocker; unresolved essential behavior,
@@ -105,9 +121,8 @@ verified with commands that are known to run in this repo.
    code → re-run → next layer. An **unexpected** red is investigated before any
    production change. Tests follow `senior-stance.md` § Tests: deterministic, fast,
    scoped runs only.
-   `commands.test_one` null or missing `{path}` → the loop is unavailable: report
-   the required validation gap under `validation-standards.md` and point to
-   `/shipit:sync`. Never fall back to `test_all`; never silently skip the loop.
+   `commands.test_one` unusable is caught by the contract gate; never fall back to
+   `test_all`, never silently skip the loop.
    A plan requiring no automated tests does not need an artificial red/green loop.
    Plan with `Diagnosis` → this step is `bug-diagnosis.md` Phases 3–6, starting
    from its red command, hypotheses and seam. A loop file `Diagnosis` names is
@@ -124,13 +139,18 @@ verified with commands that are known to run in this repo.
    plan's `Design` names, under `rules/design.md`; a value or component the
    contract lacks is not invented — no exception in the plan → stop and say which.
    A plan with no `Design` section dated before the contract's `Status` date gets
-   the rules applied directly and a line under `Known Risks or Follow-ups`. Dated
-   after it → the contract gate fails: `Design` is missing.
+   the rules applied directly and a line under `Known Risks or Follow-ups`.
+   Plan has `Rollout` → write migrations and consumed contracts to its
+   compatibility and order (expand now, contract later); an irreversible step
+   without approval in `Decisions` is already a blocker. Estimate L with a
+   `Change size` section → one `Known Risks or Follow-ups` line: the plan
+   recommended splitting, executed as one.
 5. **Docs sync.** The plan has a `Docs impact` section → apply each listed edit,
    scoped to the named sections, and list the docs in `Files Changed`. A
    glossary or decision-record patch only once the user approved it. No doc
    rewrites. If the implementation drifted in a way that hits a docs trigger the
-   plan missed, update the doc and note it under `Known Risks or Follow-ups`.
+   plan missed, do not edit: record the exact proposed patch under
+   `Known Risks or Follow-ups`; `sync` picks it up.
 6. **Validate.** `references/validation-standards.md`, against the final code,
    tests and docs. Cover each AC, `Failure paths` row and planned regression with
    executed evidence or explicitly pending human/external QA; preserve the plan's
@@ -198,8 +218,9 @@ Stop when: the plan is missing, has unresolved blockers, or lacks contract detai
 acceptance criteria contradict each other; security or scoping is unspecified; the
 plan requires destructive data work without explicit approval; the plan conflicts
 with the repo contract; user changes conflict with planned edits; a major decision is needed
-that the plan does not contain; or the same check failed 3 times without new
-evidence.
+that the plan does not contain; an `Assumptions` entry is contradicted by the code or a
+check (name it and the evidence; never continue on it); or the same check failed 3
+times without new evidence.
 
 `# Implementation Blocked` when no product code changed yet,
 `# Implementation Incomplete` when it did. Both use:
@@ -208,7 +229,7 @@ evidence.
 # Implementation <Blocked | Incomplete>
 
 ## Problem
-<Concrete issue.>
+<Affected AC IDs, what cannot be verified and why.>
 
 ## Why the current plan is unsafe or incorrect
 <Technical risk.>
@@ -220,6 +241,8 @@ evidence.
 - <path>
 ```
 
+If a docs trigger fired without a source, include the one-line Context7 notice
+from `docs-lookup.md` under Problem. Keep the exact marker `unverified (no docs source)`.
 Include the exact failing command output when the stop came from repeated failures.
 
 ## Final output

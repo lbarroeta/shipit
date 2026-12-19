@@ -63,7 +63,7 @@ results separately retain their full ownership manifest for validation.
 
 | Test | Rule | Proves |
 | --- | --- | --- |
-| `<path>` | `.shipit/rules/tests/<kind>.md` | <AC IDs/regression and behaviour> |
+| `<path>` | `<paths.rules>/tests/<kind>.md` | <AC IDs/regression and behaviour> |
 
 ## Diagnosis
 

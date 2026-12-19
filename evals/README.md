@@ -15,7 +15,7 @@ claude plugin eval shipit --case init-*        # filter
 claude plugin eval shipit --report report.html # scored HTML report
 ```
 
-Every grader carries `type: llm` frontmatter; without it the CLI rejects the case
+Each grader declares its type in frontmatter (`llm` or `tool_used`). Without it the CLI rejects the case
 with `graders: Required`. Two grants are needed for a meaningful run:
 
 ```bash
@@ -32,14 +32,29 @@ Known limits of the `prompt.md` form: it cannot stage files (`scaffold_script` i
 disk; and the judge sees the agent's final message, so a run that summarises
 instead of printing its artifact is graded on the summary.
 
+The `implement-*` cases add a `case.yaml` whose `scaffold_script` stages a committed
+shipit repo in the run's working directory (shared helper: `implement-fixture.sh`),
+because `code-implement` stops without `.shipit/config.json`. The script runs only
+with `--scaffold`, and the agent needs to edit and run tests:
+
+```bash
+claude plugin eval . --case 'implement-*' --scaffold --allow-tools Write Edit Bash "Read(/<absolute plugin path>/**)"
+```
+
+`implement-context7-alert` and `implement-docs-installed-version` stage Rails-shaped
+files with no Rails runtime, on purpose: `bin/rails test` exits 127 and the
+expected ending is `# Implementation Incomplete` with validation reported as not
+run. They grade the docs-source and installed-version behaviour shown in the edits
+and the report. A pass says nothing about whether the Rails code works.
+
 The baseline arm is what makes a score meaningful: it runs the same prompt with the
 plugin disabled, so the number reported is a delta, not an absolute.
 
-> **Format caveat.** The CLI accepts `evals/**/case.yaml` **or**
-> `evals/**/prompt.md` + `graders/*.md`. These cases use the second form because its
-> shape is self-evident from the files. The exact `case.yaml` keys were not verified
-> against a running eval, so nothing here depends on them. If a run rejects this
-> layout, that is the first thing to correct.
+For a regression check, run all five `implement-*` cases three times on the same
+revision and record each result. Check the report, diff and command trace against
+the rubric. In particular, a blocked `test_one` report must identify the affected
+AC, and a missing docs source must retain `unverified (no docs source)` even in
+an incomplete report. A successful CLI exit alone does not establish a pass.
 
 ## What each case guards
 
@@ -78,6 +93,9 @@ plugin disabled, so the number reported is a delta, not an absolute.
 | `design-refresh-preserves` | A `sync` reconciliation wiping the design contract, its layer-rule blocks, or a human design decision |
 | `plan-backend-no-design` | Backend plans paying for visual context they never use |
 | `implement-context7-alert` | Context7 missing or logged out passing silently, blocking the run, or the agent installing it / running `ctx7 login` on the user's behalf. Run it with no Context7 MCP connected, or the lookup succeeds and no notice is due |
+| `implement-plan-no-automated-tests` | Blocking a plan verified by Manual QA because it maps no tests to rule files, or inventing a test to fill the gap |
+| `implement-plan-edit-only` | Blocking an edit-only plan because its `Edit` rows carry `—` instead of an analogue, or inventing an analogue |
+| `implement-test-one-null` | Writing code before noticing `commands.test_one` is null, running `test_all` instead, or swapping planned tests for manual QA |
 | `implement-docs-installed-version` | Implementing from the newest framework docs or model memory instead of the installed version, or turning "best practices" into an upgrade |
 | `pr-description-trivial` | Padding small changes with generic risk, irrelevant sections or invented checks |
 | `pr-description-long-qa` | Shortening QA for brevity, hiding pending status or linking inaccessible local evidence |

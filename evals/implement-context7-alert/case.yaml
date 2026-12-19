@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: implement-context7-alert
+context:
+  scaffold_script: ./scaffold.sh

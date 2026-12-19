@@ -9,7 +9,7 @@ carry.
 Run in order after all planned code, test and doc edits. Stop at the first failure,
 fix, then resume from the earliest check affected by the fix. Reuse earlier results
 only when their inputs and dependencies are unchanged. This includes changes made
-by formatters, lint fixes or later documentation edits. Before handoff, confirm
+by formatters, lint fixes or later documentation edits. Before reporting, confirm
 the results still apply to the final files; rerun affected checks after any drift.
 
 | Step | Key | Skip when |
@@ -173,5 +173,5 @@ All of:
 - No test was deleted, skipped, or weakened to get there.
 - No exclusion was added to a lint, security, or coverage config.
 
-Anything less is not green, and `code-handoff` is not invoked. Report and stop.
+Anything less is not green and not ready for `code-handoff`. Report and stop.
 Green permits handoff for review; it does not mean pending human/external QA passed.

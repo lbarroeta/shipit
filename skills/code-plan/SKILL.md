@@ -30,8 +30,8 @@ Read narrow. Bulk-loading is the single biggest token sink in this flow.
 - Required: the request, `.shipit/config.json`, and `.shipit/conventions.md`.
 - Required: `../task-next/references/readiness-policy.md` for Goal relevance and
   prerequisites; apply it before any Planning status transition.
-- Required: the `.shipit/rules/<layer>.md` for each layer touched, and the
-  `.shipit/rules/tests/<kind>.md` for each test planned. Only those.
+- Required: the `<paths.rules>/<layer>.md` for each layer touched, and the
+  `<paths.rules>/tests/<kind>.md` for each test planned. Only those.
 - Required: `references/input-baseline.md` for explicit inputs and repo state.
 - Required: `references/ambiguity-policy.md` for decision precedence and blockers.
 - Required only when several or dependent essential gaps are open:
@@ -69,7 +69,7 @@ Read narrow. Bulk-loading is the single biggest token sink in this flow.
 - **Prose language.** The plan and what this skill prints follow `language.plan` in `.shipit/config.json`. Legacy string `language` → that value for every key but `code`; absent → `en`. Identifiers, commit subjects and branch names always stay English.
 - Nothing not required by the acceptance criteria: no refactor, no dependency, no
   feature flag, no background job, no webhook, no abstraction.
-- Every planned test names its applicable `.shipit/rules/tests/*.md`, or the layer
+- Every planned test names its applicable `<paths.rules>/tests/*.md`, or the layer
   rule when no test rule exists.
 - Every new file cites an analogue with `path:line`, or documents why none exists.
 - If the repo contract or an agent doc already states it, the plan references it and moves
