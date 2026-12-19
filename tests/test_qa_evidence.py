@@ -79,15 +79,23 @@ class PostEvidenceTests(unittest.TestCase):
         self.assertEqual(self.post()["status"], "exists")
         self.assertEqual(len(self.gh()["comments"]), 1)
 
-    def test_any_criterion_not_passed_missing_video_or_closed_pr_posts_nothing(self):
-        passed = {"ac": "AC1", "outcome": "pass", "video": "AC1.webm"}
-        for other in ({"ac": "AC2", "outcome": "fail", "video": "AC2.webm"},
-                      {"ac": "AC2", "outcome": "unclear", "video": "AC2.webm"},
-                      {"ac": "AC4", "outcome": "manual", "reason": "needs a real email inbox"}):
-            self.write_results([passed, other])
-            result = self.post()
-            self.assertEqual(result["status"], "skipped")
-            self.assertIn(f"{other['ac']} ({other['outcome']})", result["reason"])
+    def test_criteria_not_passed_are_posted_with_their_outcome(self):
+        self.write_results([
+            {"ac": "AC1", "criterion": "Orders list shows its heading", "outcome": "pass", "video": "AC1.webm"},
+            {"ac": "AC2", "criterion": "Export downloads", "outcome": "unclear", "video": "AC2.webm",
+             "reason": "file name not visible"},
+            {"ac": "AC4", "outcome": "manual", "reason": "a doc check"}])  # as qa-template writes MANUAL
+        result = self.post()
+        self.assertEqual(result["status"], "posted")
+        self.assertEqual(result["attached"], ["AC1.webm", "AC2.webm"])
+        body = self.gh()["comments"][0]["body"]
+        self.assertIn("### AC2 — Export downloads\n\nOutcome: **unclear** — file name not visible\n\n![AC2]", body)
+        self.assertIn("### AC4\n\nOutcome: **manual** — a doc check", body)
+        self.assertNotIn("Outcome: **pass**", body)
+
+    def test_no_video_missing_video_or_closed_pr_posts_nothing(self):
+        self.write_results([{"ac": "AC4", "outcome": "manual", "reason": "needs a real email inbox"}])
+        self.assertEqual(self.post()["status"], "skipped")
         self.write_results([])
         self.assertEqual(self.post()["status"], "skipped")
         self.write_results([{"ac": "AC1", "outcome": "pass", "video": "AC9.webm"}])

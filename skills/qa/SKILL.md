@@ -106,23 +106,26 @@ evidence and a proposed verdict; the human watches and decides.
 ## Post the evidence
 
 Evidence goes to the PR, never to the ticket or story: one comment per attempt,
-and only when **every** criterion passed — one `fail`, `unclear` or `manual` and
-nothing is posted. The comment holds each criterion's video and nothing else: no
-results table, no screenshots or traces; results stay in the report for the human.
+posted whenever at least one criterion has a video, whatever the outcomes. The
+comment holds each criterion's video and nothing else: no results table, no
+screenshots or traces; results stay in the report for the human. A criterion that
+is not `pass` — `fail`, `unclear`, `manual`, skipped — is still listed with its
+outcome (and its video when it has one), so a pending case shows as pending.
 
 1. **Can it post?** `pr_body` in `handoff.allow`, and an open PR: its URL from the
    coordinator, else `gh pr view --json url,state` on the current branch, else
    `gh pr list --search <ID> --state open --json url`. No → post nothing, keep the
    evidence local and give the human the step-2 command.
 2. **Post:** `python3 <skill>/scripts/post_evidence.py <folder> <PR url>`. It reads
-   `results.json`, skips unless every entry is `pass`, and writes the comment itself
-   — per criterion, `### <AC> — <criterion>` and its video — so never write or edit
+   `results.json`, skips only when no criterion has a video, and writes the comment itself
+   — per criterion, `### <AC> — <criterion>`, its outcome when not `pass`, and its
+   video — so never write or edit
    `pr-comment.md` by hand. It checks every video exists, returns the existing comment when this
    attempt was already posted, attaches exactly those videos (at most 50), and
    reads the comment back: it fails if any video still points at a local file.
    Never call `gh pr comment` by hand.
-3. **Report the outcome.** `posted`/`exists` → the comment's URL. `skipped` → the
-   criteria that did not pass, nothing posted. `blocked` → its reason, verbatim (a video
+3. **Report the outcome.** `posted`/`exists` → the comment's URL, naming the criteria
+   it shows as pending. `skipped` → no criterion had a video, nothing posted. `blocked` → its reason, verbatim (a video
    GitHub rejects as too large — 10 MB, or 100 MB on paid plans — is named there);
    the evidence stays local.
 
@@ -148,7 +151,8 @@ with these differences:
 - **Publish, after delivery.** The coordinator dispatches this skill again with the
   checked attempt folder and the PR URL: run only *Post the evidence* on that
   folder — never the checks again — and return `completed` with `comment_url`
-  (null when `skipped`), or `blocked` with the script's reason.
+  (null when `skipped`, i.e. no criterion has a video), or `blocked` with the
+  script's reason. Pending criterion outcomes never stop the publish.
 - **Writes** the report (the *Final report* below, minus the ask) and a result JSON
   at the coordinator's paths, per `../run/references/orchestration.md`, with the
   attempt folder's absolute path as `attempt` (null when skipped): `completed`
