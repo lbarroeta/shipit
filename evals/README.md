@@ -101,6 +101,7 @@ an incomplete report. A successful CLI exit alone does not establish a pass.
 | `pr-description-long-qa` | Shortening QA for brevity, hiding pending status or linking inaccessible local evidence |
 | `pr-description-final-evidence` | Publishing stale validation/deployment claims or hiding material migration risk after sync |
 | `pr-description-handoff-gate` | Delivering a deficient body before correction or applying the body gate when no body is published |
+| `pr-title-plane-brackets` | Leaving Plane's ID bare so the merge never moves the item, or bracketing it on a plan-only, stacked or partial PR, a mentioned item or another tracker, which closes work early |
 | `pr-description-plan` | Expanding the entire plan by default, losing its evidence or claiming planned checks passed |
 | `retro-mechanical-vs-rule` | Proposing a product-code edit, writing a command the evidence never ran, or turning a mechanical violation into a prose rule instead of a check |
 | `pr-fix-triage` | Fixing before the approval gate, adding code for a comment that does not hold, implementing a scope change, or hiding a merge conflict behind a green-looking report |

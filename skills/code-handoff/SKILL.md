@@ -149,7 +149,8 @@ Rules:
    section, never collapsed or behind a link. Reject unsupported claims, report dumps, generic filler
    and inaccessible evidence links. A `github-issues` body without the template's
    issue line (`Closes #<n>`, or bare `#<n>` only when this PR leaves work on the
-   issue) is deficient too. Apply the template's relevance guidance;
+   issue) is deficient too, and so is a `plane` body with a bracketed identifier
+   (`tracker-adapters.md § plane`). Apply the template's relevance guidance;
    its word target alone is not a failure. In plan mode use the plan-body rule
    below instead of claiming implementation or validation has happened.
    Return a deficient implementation/review body to its producer through the
@@ -195,7 +196,8 @@ Rules:
 - **PR** — replace the plan PR's body on this branch with the report's
   `PR Preparation` body verbatim. Verbatim means no re-wording, no added preamble,
   and no re-adding a section the template dropped. Create a new PR only when none
-  exists, ready for review and without `--draft`.
+  exists, ready for review and without `--draft`. Adapter `plane` → write the issue ID
+  in the title, new or existing, per `tracker-adapters.md § plane`.
   The body is only the text after the `## PR Preparation` heading, minus its title
   line — never the whole report or any other section of it. No such section, no
   `## Validation` heading in it, or report headings in it (`Summary`, `Files
