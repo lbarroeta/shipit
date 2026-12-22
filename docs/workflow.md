@@ -268,7 +268,11 @@ source card's provider and ID land in the work item's `external_source` /
 created also joins the initiative that holds its project, when exactly one does;
 none is reported, not an error. Delivery adds
 the PR as a link and moves the work item to `Ready for Review`; nothing ever moves it
-to `Ready to Develop` — that is the human's call.
+to `Ready to Develop` — that is the human's call. A PR that finishes the item gets its
+ID in brackets, `[LAW-12] Summary`, which lets Plane's GitHub integration move the item
+when the PR is merged or closed. A Plane admin must first map those PR states per
+project, under Workspace settings → Integrations → GitHub. Plan-only and stacked PRs
+keep the bare ID, so their merge does not close the item early.
 
 ```json
 "tracker": {

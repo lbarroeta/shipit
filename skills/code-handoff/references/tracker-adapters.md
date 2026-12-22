@@ -50,9 +50,28 @@ Branch: Plane supplies no branch name. Use `.shipit/conventions.md`, else
 
 `issue_pattern`: the project identifier, e.g. `LAW-\d+`.
 
-PR link: the identifier in the branch and PR title is what Plane's GitHub
-integration matches on, when the workspace has it. The PR URL is also added to the
-work item as a link — a write, so it lives in `tracker-writes.md § plane`.
+PR link: Plane's GitHub integration, when the workspace has it, reads identifiers in
+the PR title and body. A bare `LAW-12` only links the work item; a bracketed
+`[LAW-12]` also moves its state when the PR is merged or closed. So brackets mean
+"this PR finishes this item":
+
+- `implementation` mode, PR base is `repo.default_branch`, no work left on the item
+  (none in the report, no other PR it still needs) → title `[LAW-12] <summary>`.
+- Plan-only PR, PR stacked on another branch, or work left → bare `LAW-12`. Its merge
+  would close the item early.
+- Every other identifier in the title, and every one in the body, stays bare. Write a
+  link as the plain URL, never `[LAW-12](<url>)`; in plan mode this also applies
+  inside `Full plan`, the only edit its verbatim copy gets.
+
+`code-handoff` decides this when it publishes, because only then is the base known;
+the report's title carries the bare identifier. In `implementation` mode it also
+replaces the title of a PR that already exists with the report's, so a plan PR loses
+`Plan:`, and a stacked PR gains the brackets once its base is the default branch.
+Stacked → the handoff report's PR line says the brackets are pending until then. This
+rule changes how an identifier is written, never whether the title carries one.
+
+The PR URL is also added to the work item as a link — a write, so it lives in
+`tracker-writes.md § plane`.
 
 ## `github-issues`
 
